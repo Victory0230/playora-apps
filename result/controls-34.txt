@@ -1,0 +1,27 @@
+PASS a1_numbersMatchTheSystem 
+PASS a2_heatWarningFollowsAndroid 
+PASS b1_everyModeIsSaved 
+PASS b2_everyProfileSwitchAndSlider 
+PASS b3_savedSetups 
+PASS c1_edgeProtection 
+PASS c2_displayRates 
+PASS d1_panelLook 
+PASS d2_everyShortcutLeavesTheApp 
+PASS d3_checkThisPhone 
+PASS e1_sessionChangesAndRestores 
+PASS e2_brightnessAndRateWorkWithoutThePanel 
+PASS e3_withoutPermissionNothingIsClaimed 
+PASS e4_permissionTakenDuringASession 
+PASS e5_settingsComeBackAfterTheAppWasKilled 
+PASS f1_libraryFindsAddsRemovesAndLaunches 
+ATUS: stream=.
+INSTRUMENTATION_STATUS: test=f1_libraryFindsAddsRemovesAndLaunches
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=al.overboost.x.ControlsTest
+INSTRUMENTATION_STATUS: current=17
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=19
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f2_separateProfiles
+INSTRUMENTATION_STATUS_CODE: 1
+
