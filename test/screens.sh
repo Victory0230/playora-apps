@@ -63,6 +63,6 @@ tap "REPEAT TEST"; sleep 4; drags 150 300 15; sleep 3; shot 16-second-run
 page 7; for k in 0 1 2 3 4 5 6 7 8 9; do shot 17-more-$k; down; done
 page 7; for k in 1 2 3 4 5 6 7 8; do adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q 'Try the speed' && break; down; done
 tap "Try the speed"; sleep 3; start; sleep 1; adb shell input swipe 1700 700 1300 600 900 & sleep 1; shot 18-free; wait
-i=0; for t in home touch gpu performance profiles settings games; do page $i; shot 2$i-$t; i=$((i+1)); done
+i=0; for t in home touch display performance profiles settings games analyzer check; do page $i; shot 2$i-$t; i=$((i+1)); done
 adb logcat -d -s AndroidRuntime:E | grep -A30 FATAL | tail -80 >> $O/test.log
 exit 0

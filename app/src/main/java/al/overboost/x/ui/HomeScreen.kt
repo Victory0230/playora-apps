@@ -22,13 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,28 +38,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
-
-/** How often the display really refreshes for this app, counted from its own signal. It is not a frame rate of any game. */
-@Composable
-fun rememberFps(): Pair<Int, List<Int>> {
-    var fps by remember { mutableIntStateOf(0) }
-    val trend = remember { mutableStateListOf<Int>() }
-    LaunchedEffect(Unit) {
-        var since = 0L
-        var frames = 0
-        while (true) withFrameNanos { now ->
-            if (since == 0L) since = now else frames++
-            if (now - since >= 1_000_000_000L) {
-                fps = (frames * 1e9 / (now - since)).roundToInt()
-                trend.add(fps)
-                if (trend.size > 20) trend.removeAt(0)
-                since = now
-                frames = 0
-            }
-        }
-    }
-    return fps to trend
-}
 
 @Composable
 private fun Spark(values: List<Int>, color: Color, max: Int = 100) = Canvas(Modifier.size(56.dp, 30.dp)) {
@@ -99,7 +72,6 @@ private fun Modifier.cell(right: Boolean) = drawBehind {
 
 @Composable
 fun HomeScreen(ui: UiState, session: SessionService.Session?, pick: (Game) -> Unit, library: () -> Unit) {
-    val (fps, fpsTrend) = rememberFps()
     val s = ui.stats
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Logo(172.dp)
@@ -107,7 +79,7 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, pick: (Game) -> Un
     }
     Glass(padding = 0.dp, gap = 0.dp) {
         Row {
-            Reading("Screen refresh", if (fps > 0) "$fps" else "–", "Hz", fpsTrend, Color(0xFF5CC8FF), Modifier.weight(1f).cell(true), 130)
+            Reading("Display rate", s?.hz?.takeIf { it > 0 }?.toString() ?: "–", "Hz", emptyList(), Color(0xFF5CC8FF), Modifier.weight(1f).cell(true), 130)
             Reading(
                 if (s?.cpu is CpuReading.Clock) "CPU clock" else "CPU usage", s?.cpuPercent?.toString() ?: "–",
                 if (s?.cpuPercent != null) "%" else "", ui.cpuTrend, Color(0xFFB58CFF), Modifier.weight(1f).cell(false),

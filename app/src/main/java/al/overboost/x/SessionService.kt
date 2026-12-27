@@ -186,18 +186,18 @@ class SessionService : Service() {
         val refused = if (allowed) "the phone refused" else "not allowed yet"
         addAll(SystemTweaks.lines(this@SessionService, settings))
         if (settings.edgeGuard) add(
-            if (strips.isNotEmpty() && strips.all { it.isAttachedToWindow }) {
+            if (allowed && strips.isNotEmpty() && strips.all { it.isAttachedToWindow }) {
                 ReportLine("Edge protection is on when the phone is sideways: ${EdgeSize.entries[settings.edgeArea].label}", State.ON)
             } else ReportLine("Edge protection is off: $refused", State.OFF),
         )
         if (settings.hud || root != null) add(
             when {
-                root?.isAttachedToWindow == true -> ReportLine("Floating panel is showing", State.ON)
+                allowed && root?.isAttachedToWindow == true -> ReportLine("Floating panel is showing", State.ON)
                 carrier != null && allowed -> ReportLine("Floating panel is closed. Show it again from the notification.", State.OFF)
                 else -> ReportLine("Floating panel not shown: $refused", State.OFF)
             },
         )
-        val held = root ?: carrier
+        val held = (root ?: carrier).takeIf { allowed }
         val want = lp.preferredRefreshRate.roundToInt()
         val now = DeviceStats.currentHz(this@SessionService)
         add(
@@ -347,6 +347,7 @@ class SessionService : Service() {
      * closed, an empty window of one pixel holds them until the session ends.
      */
     private fun carry() {
+        if (!Settings.canDrawOverlays(this)) return
         val p = LayoutParams().apply {
             copyFrom(lp)
             width = 1

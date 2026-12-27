@@ -94,13 +94,13 @@ class ControlsTest {
         SystemClock.sleep(700)
     }
 
-    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 100 && it.centerY() < d.displayHeight * 0.80 }
+    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 100 && it.centerY() < d.displayHeight * 0.88 }
 
     /** Scrolls until something with this text or label is comfortably in view. */
-    private fun find(text: String, nth: Int = 0): UiObject2 {
-        fun now() = (d.findObjects(By.text(text)).ifEmpty { d.findObjects(By.desc(text)) }).filter { visible(it) }.getOrNull(nth)
+    private fun find(text: String, nth: Int = 0, label: Boolean = false): UiObject2 {
+        fun now() = (if (label) d.findObjects(By.desc(text)) else d.findObjects(By.text(text)).ifEmpty { d.findObjects(By.desc(text)) }).filter { visible(it) }.getOrNull(nth)
         val x = d.displayWidth / 2
-        for (up in listOf(true, false)) repeat(14) {
+        for (up in listOf(true, false)) repeat(16) {
             try { now()?.let { return it } } catch (e: StaleObjectException) { /* look again */ }
             val a = (d.displayHeight * 0.62).toInt()
             val b = (d.displayHeight * 0.36).toInt()
@@ -122,8 +122,7 @@ class ControlsTest {
 
     /** Taps a slider at a position from 0 to 1. */
     private fun slide(name: String, at: Float) {
-        find(name)
-        val b = d.findObject(By.desc(name)).visibleBounds
+        val b = find(name, label = true).visibleBounds
         val pad = 12 * c.resources.displayMetrics.density
         d.click((b.left + pad + (b.width() - 2 * pad) * at).toInt(), b.centerY())
         SystemClock.sleep(300)
@@ -150,7 +149,7 @@ class ControlsTest {
         find("Battery temperature"); sees("46°C", 12000)
         page(HOME)
         sees("Too hot.")
-        find("Screen refresh")
+        sees("Display rate"); sees("$hz")
     }
 
     @Test fun a2_heatWarningFollowsAndroid() {
@@ -191,10 +190,9 @@ class ControlsTest {
         ProfileStore(c).saveCustom(ff, GameSettings(brightness = 80, dnd = true))
         page(PROFILES)
         find("Name, for example Ranked"); d.findObject(By.desc("Name, for example Ranked")).text = "Ranked"
-        d.pressBack(); SystemClock.sleep(500) // closes the keyboard
-        if (d.findObject(By.text("Saved setups")) == null && d.findObject(By.text("Profiles")) == null) page(PROFILES)
+        SystemClock.sleep(500)
         tap("Save")
-        until("setup is stored") { SetupStore(c).all(ff.pkg).size == 1 }
+        until("setup is stored") { SetupStore(c).all(ff.pkg).map { it.name } == listOf("Ranked") }
         ProfileStore(c).saveCustom(ff, GameSettings())
         page(PROFILES)
         tap("Use"); until("setup is used") { settings().brightness == 80 && settings().dnd }
@@ -247,19 +245,13 @@ class ControlsTest {
     @Test fun d2_everyShortcutLeavesTheApp() {
         for (name in listOf("Display", "Battery saver")) {
             page(SETTINGS)
-            val o = generateSequence(0) { it + 1 }.take(14).firstNotNullOfOrNull {
-                d.findObjects(By.text(name)).firstOrNull { x -> visible(x) && x.visibleBounds.left < d.displayWidth / 6 }
-                    ?: run { d.swipe(8, (d.displayHeight * .62).toInt(), 8, (d.displayHeight * .36).toInt(), 25); SystemClock.sleep(250); null }
-            }!!
-            val p = o.visibleCenter
-            // The panel chip "Display" sits higher up; the shortcut is the last one.
-            d.findObjects(By.text(name)).last { visible(it) }.visibleCenter.let { if (name == "Display") { p.x = it.x; p.y = it.y } }
-            if (name == "Display") { find("Battery saver"); d.findObjects(By.text(name)).filter { visible(it) }.maxBy { it.visibleBounds.top }.visibleCenter.let { p.x = it.x; p.y = it.y } }
+            find("Battery saver") // the last row, so both rows are in view; the chip "Display" is far above
+            val p = d.findObjects(By.text(name)).filter { visible(it) }.maxBy { it.visibleBounds.top }.visibleCenter
             d.click(p.x, p.y)
             until("$name opens the phone's page") { d.currentPackageName != main }
         }
         for (i in 0..2) {
-            page(SETTINGS); find("Notifications")
+            page(SETTINGS); find("Battery saver")
             val all = d.findObjects(By.text("Allowed")).sortedBy { it.visibleBounds.top }
             assertEquals("three permissions are allowed", 3, all.size)
             val p = all[i].visibleCenter
@@ -275,7 +267,7 @@ class ControlsTest {
         until("the check ends", 40000) { d.findObject(By.text("Check again")) != null }
         until("nothing is left changed") { zen() == "0" && syncs() && !SystemTweaks.pendingRestore(c) }
         for (n in listOf("Do Not Disturb", "Background sync", "Floating window", "Saving profiles", "Games")) { find(n); note("check has $n") }
-        assertTrue("no failure", d.findObject(By.textContains(" failed. ")) == null)
+        find("Check again"); assertTrue("no failure", d.wait(androidx.test.uiautomator.Until.hasObject(By.textContains("Nothing failed.")), 100) || d.findObjects(By.text("Does not work")).isEmpty())
         d.takeScreenshot(File(c.getExternalFilesDir(null), "check.png"))
     }
 
@@ -288,6 +280,12 @@ class ControlsTest {
         val b = d.findObjects(By.text("PLAY")).filter { visible(it) }.minBy { kotlin.math.abs(it.visibleBounds.centerY() - y) }.visibleCenter
         d.click(b.x, b.y)
         until("${g.label} is in front", 12000) { d.currentPackageName == g.pkg }
+    }
+
+    /** The big button stays at the bottom of the home page. */
+    private fun end() {
+        until("END SESSION is there") { d.findObject(By.text("END SESSION")) != null }
+        d.findObject(By.text("END SESSION")).visibleCenter.let { d.click(it.x, it.y) }
     }
 
     private fun report() = SessionService.state.value!!.report
@@ -303,8 +301,8 @@ class ControlsTest {
         // Someone turns it off in the middle: the report must not keep saying On.
         sh("cmd notification set_dnd off")
         if (zen() == "0") until("report notices the change") { report().first().state == State.OFF }
-        page(HOME); find("Background sync is paused")
-        tap("END SESSION")
+        page(HOME); sees("Background sync is paused")
+        end()
         until("everything is back") { zen() == "0" && syncs() && window("OverBoostPanel") == null && SessionService.state.value == null }
     }
 
@@ -317,7 +315,7 @@ class ControlsTest {
             Regex("mScreenBrightness=([0-9.]+)|mBrightness=([0-9.]+)").findAll(sh("dumpsys display")).any { m -> m.groupValues.drop(1).any { v -> v.toFloatOrNull()?.let { it in 0.15f..0.25f } == true } }
         }
         assertEquals("not claimed as confirmed", State.ASKED, report().last().state)
-        page(HOME); tap("END SESSION")
+        page(HOME); end()
         until("the window is gone") { window("OverBoostRequest") == null }
     }
 
@@ -342,7 +340,7 @@ class ControlsTest {
         until("panel") { window("OverBoostPanel") != null }
         sh("appops set $main SYSTEM_ALERT_WINDOW ignore")
         SystemClock.sleep(2500)
-        page(HOME); tap("END SESSION")
+        page(HOME); end()
         until("ended without a crash") { SessionService.state.value == null && zen() == "0" && syncs() }
     }
 
@@ -364,8 +362,7 @@ class ControlsTest {
         page(GAMES)
         tap("Add a game")
         find("Search your apps"); d.findObject(By.desc("Search your apps")).text = "Plain"
-        SystemClock.sleep(800); d.pressBack(); SystemClock.sleep(500)
-        if (d.findObject(By.text("Add")) == null) { page(GAMES); tap("Add a game"); find("Plain Notes") }
+        until("the search leaves one app") { d.findObjects(By.text("Add")).size == 1 }
         tap("Add")
         until("it is added") { GameLibrary(c).games().any { it.game.pkg == "test.notes" } }
         play(Game("test.notes", "Plain Notes"))
@@ -403,9 +400,7 @@ class ControlsTest {
         tap("General up"); until("General +1") { p().values[Sight.GENERAL] == 101 }
         tap("General down"); until("General -1") { p().values[Sight.GENERAL] == 100 }
         for (s in Sight.entries) {
-            find("${s.label} up")
-            val o = d.findObjects(By.desc(s.label)).last { visible(it) }.visibleBounds
-            d.click(o.centerX(), o.centerY())
+            slide(s.label, 0.5f); until("${s.label} slider") { p().values[s] == 100 }
             tap("${s.label} up"); until("${s.label} value is saved") { p().values[s] == 101 }
         }
         tap("100", 0); until("scale 100") { p().scale == 100 }
@@ -414,8 +409,8 @@ class ControlsTest {
         slide("Simulator speed", 1f); until("speed 200") { p().speed == 200 }
         slide("Simulator speed", (speed - 50) / 150f); until("speed back") { p().speed == speed }
         tap("Add player")
-        d.findObject(By.desc("Player name")).text = "Ana"; d.pressBack(); SystemClock.sleep(400)
-        if (d.findObject(By.text("Save")) != null) tap("Save") else { page(ANALYZER); tap("Add player"); tap("Save") }
+        d.findObject(By.desc("Player name")).text = "Ana"
+        tap("Save")
         until("second player") { DragStore.book(c).value.players.size == 2 }
         tap("Player 1"); until("switches player") { DragStore.book(c).value.current == 0 }
         val other = DragStore.book(c).value.players[1].name

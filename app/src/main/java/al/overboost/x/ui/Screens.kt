@@ -289,7 +289,6 @@ fun PerformanceScreen(ui: UiState) {
     val s = ui.stats
     val c = LocalContext.current
     val points by TempHistory.points.collectAsStateWithLifecycle()
-    val (fps, _) = rememberFps()
     Title("Performance")
     Glass(gap = 8.dp) {
         Txt("Battery temperature", 15, color = Ink.Soft)
@@ -328,7 +327,6 @@ fun PerformanceScreen(ui: UiState) {
             Fact("Graphics API", ui.gpu?.api ?: "Not available", ui.gpu == null)
             Fact("Display now", "${s.hz} Hz")
             Fact("Display supports", s.supportedHz.joinToString(", ") + " Hz")
-            Fact("Screen refresh, counted", if (fps > 0) "$fps Hz" else "Counting")
             Fact("Game FPS", "Hidden by Android", true)
             Fact("Battery", s.batteryPercent?.let { "$it%" + if (s.charging) ", charging" else "" } ?: "Not available")
             Fact("Free storage", "${DeviceStats.gbText(s.storageFree)} of ${DeviceStats.gbText(s.storageTotal)}")

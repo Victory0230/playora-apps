@@ -5,6 +5,7 @@ O=/tmp/result; P=al.overboost.x; A=$1
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put system screen_off_timeout 1800000
+adb shell settings put secure show_ime_with_hard_keyboard 0
 sleep 20
 bash test/game.sh com.dts.freefireth "Free Fire" "#ff7a18" game >/dev/null 2>&1
 bash test/game.sh test.racer "Racer Test" "#1877ff" game >/dev/null 2>&1
@@ -12,7 +13,7 @@ bash test/game.sh test.notes "Plain Notes" "#44aa66" "" > $O/games-$A.log 2>&1
 adb logcat -c
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > $O/raw-$A.txt 2>&1
+timeout 900 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > $O/raw-$A.txt 2>&1
 python3 - $A > $O/controls-$A.txt <<'PY'
 import re,sys
 t=open(f'/tmp/result/raw-{sys.argv[1]}.txt').read()
