@@ -94,11 +94,19 @@ class ControlsTest {
         SystemClock.sleep(700)
     }
 
-    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 170 && it.centerY() < d.displayHeight * 0.85 }
+    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 170 && it.centerY() < d.displayHeight * 0.87 }
+
+    private fun look(text: String, nth: Int, label: Boolean) =
+        (if (label) d.findObjects(By.desc(text)) else d.findObjects(By.text(text)).ifEmpty { d.findObjects(By.desc(text)) })
+            .filter { visible(it) }.getOrNull(nth)
 
     /** Scrolls until something with this text or label is comfortably in view. */
     private fun find(text: String, nth: Int = 0, label: Boolean = false): UiObject2 {
-        fun now() = (if (label) d.findObjects(By.desc(text)) else d.findObjects(By.text(text)).ifEmpty { d.findObjects(By.desc(text)) }).filter { visible(it) }.getOrNull(nth)
+        fun now(): UiObject2? {
+            // Newer versions keep an old copy of a page that stands still.
+            if (Build.VERSION.SDK_INT >= 34) ins.uiAutomation.clearCache()
+            return look(text, nth, label)
+        }
         val x = d.displayWidth / 2
         for (up in listOf(true, false)) repeat(20) {
             try { now()?.let { return it } } catch (e: StaleObjectException) { /* look again */ }
@@ -152,7 +160,8 @@ class ControlsTest {
 
     private fun window(title: String): String? {
         val t = sh("dumpsys window windows")
-        val i = t.indexOf("$title}")
+        // Only the list of windows counts. The history below it also names windows that are gone.
+        val i = Regex("Window #\\d+ Window\\{[^}]*$title\\}").find(t)?.range?.first ?: -1
         return if (i < 0) null else t.substring(i, minOf(t.length, i + 4000))
     }
 
@@ -333,8 +342,7 @@ class ControlsTest {
         until("report agrees") { report().first().text == "Do Not Disturb is on" && report().first().state == State.ON }
         // In every second round someone turns it off in the middle: the report must not keep saying On.
         if (round % 2 == 1) {
-            if (Build.VERSION.SDK_INT >= 30) sh("cmd notification set_dnd off")
-            else c.getSystemService(android.app.NotificationManager::class.java).setInterruptionFilter(1)
+            c.getSystemService(android.app.NotificationManager::class.java).setInterruptionFilter(1)
             until("it is off") { zen() == "0" }
             until("report notices the change") { report().first().state == State.OFF }
         }
