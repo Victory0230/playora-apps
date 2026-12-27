@@ -1,0 +1,42 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 3876 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 533 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 87 ms
+before: zen=0 Auto sync: u0=true 
+tap PLAY: 882 646
+pill: 128 21 562 158
+open: 128 21 947 675
+front:     topResumedActivity=ActivityRecord{74d4d89 u0 al.overboost.x/.MainActivity t9}
+in-app: 105 128 539 265
+back-in-game: 128 21 562 158
+open2: 128 21 947 675
+moved: 503 80 1322 734
+bigger: 503 80 1461 843
+smaller: 503 80 1158 602
+corner: 1745 453 2400 975
+pill-again: 1745 453 2087 562
+open-again: 1745 453 2400 975
+after-close: no window
+request: 128 0 129 1
+still-playing: zen=1 Auto sync: u0=false 
+tap Show panel: 1224 877
+shown-again: 1745 453 2087 562
+request-gone: no window
+open-last: 1745 453 2087 562
+ended: zen=0 Auto sync: u0=true 
+tap Show panel now: 540 1789
+alone: 105 128 447 237
+alone-open: 105 128 760 650
+alone-closed: no window
+services: 0
