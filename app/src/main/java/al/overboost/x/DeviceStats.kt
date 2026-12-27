@@ -204,7 +204,7 @@ object DeviceStats {
             }
             return GpuInfo(
                 name = GLES20.glGetString(GLES20.GL_RENDERER) ?: return null,
-                api = GLES20.glGetString(GLES20.GL_VERSION).orEmpty().take(24),
+                api = GLES20.glGetString(GLES20.GL_VERSION).orEmpty().split(" ").take(3).joinToString(" "),
                 maxAniso = aniso[0].toInt(),
             )
         } finally {

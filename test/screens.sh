@@ -30,8 +30,21 @@ PY
 adb shell input tap $XY; sleep 4; shot 7-panel
 adb shell input keyevent HOME; sleep 2
 adb shell input tap 160 170; sleep 2; shot 8-panel-open
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1; sleep 3; shot 9-sideways
+adb shell am force-stop $P
+state() { echo "$1: zen=$(adb shell settings get global zen_mode) sync=$(adb shell content query --uri content://none 2>/dev/null; adb shell dumpsys content | grep -m1 -i 'auto sync')" >> $O/test.log; }
+bash test/game.sh >> $O/test.log 2>&1 && adb install -r /tmp/g/ga.apk >> $O/test.log 2>&1
+state before
+adb shell am start -S -n $P/.MainActivity; sleep 6; shot 9-ready
+adb shell input tap 540 1830; sleep 3; shot 10-session-glow
+sleep 4
+adb shell input tap 8 600; adb shell input tap 1200 540; sleep 1; shot 11-session
+adb shell input tap 200 150; sleep 2; shot 12-session-panel
+state during
+adb shell am start -n $P/.MainActivity; sleep 5; shot 13-running
+adb shell input swipe 540 1900 540 500 300; sleep 2; shot 14-running-b
+adb shell dumpsys activity services $P | grep -c SessionService >> $O/test.log
+adb shell input tap 540 1990; sleep 3; shot 15-ended
+state after
 adb shell dumpsys activity services $P | head -30 >> $O/test.log
 adb logcat -d -s AndroidRuntime:E ActivityManager:W | grep -A40 -E "FATAL|$P" | tail -80 >> $O/test.log
 exit 0

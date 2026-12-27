@@ -215,9 +215,10 @@ fun temps(): List<Int> {
 @Composable
 private fun TempChart(points: List<Pair<Long, Int>>) {
     val low = minOf(25, (points.minOfOrNull { it.second } ?: 300) / 10 - 2)
-    val high = maxOf(46, (points.maxOfOrNull { it.second } ?: 300) / 10 + 2)
-    Box(Modifier.fillMaxWidth().height(132.dp)) {
-        Canvas(Modifier.fillMaxSize()) {
+    val high = maxOf(44, (points.maxOfOrNull { it.second } ?: 300) / 10 + 2)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Txt("43°C, phone may slow down", 13, color = Color(0xFFFFC772))
+        Canvas(Modifier.fillMaxWidth().height(118.dp)) {
             fun y(tenths: Float) = size.height * (1f - (tenths / 10f - low) / (high - low))
             drawLine(
                 Ink.Amber, Offset(0f, y(430f)), Offset(size.width, y(430f)), 1.5.dp.toPx(),
@@ -239,7 +240,6 @@ private fun TempChart(points: List<Pair<Long, Int>>) {
             }
             drawCircle(Ink.Ice, 5.dp.toPx(), Offset(right, y(points.last().second.toFloat())))
         }
-        Txt("43°C, phone may slow down", 13, color = Color(0xFFFFC772))
     }
 }
 
