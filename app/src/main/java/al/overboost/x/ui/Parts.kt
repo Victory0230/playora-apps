@@ -78,6 +78,8 @@ object Icon {
     const val GRID = "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"
     const val PLUS = "M12 5v14M5 12h14"
     const val BACK = "M14.5 5l-7 7 7 7"
+    const val AIM = "M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0 -14zM12 2v5M12 17v5M2 12h5M17 12h5"
+    const val NEXT = "M5 12h13M13 7l5 5l-5 5"
     const val ALERT = "M12 3L2.5 20h19zM12 10v4.5M12 17.2v0.3"
 }
 
@@ -206,7 +208,7 @@ fun Choices(options: List<String>, picked: Int, real: Boolean, narrow: Boolean =
 
 /** Stepped slider. [steps] is how many positions there are. */
 @Composable
-fun NeonSlider(label: String, value: Int, steps: Int, text: String, real: Boolean, change: (Int) -> Unit) {
+fun NeonSlider(label: String, value: Int, steps: Int, text: String, real: Boolean, marks: Boolean = true, change: (Int) -> Unit) {
     val now by rememberUpdatedState(value)
     val send by rememberUpdatedState(change)
     val at by animateFloatAsState(value / (steps - 1f), spring(stiffness = Spring.StiffnessMedium), label = "slide")
@@ -231,7 +233,7 @@ fun NeonSlider(label: String, value: Int, steps: Int, text: String, real: Boolea
         val x = pad + (size.width - 2 * pad) * at
         drawLine(Color(0xFF1D2846), Offset(pad, y), Offset(size.width - pad, y), 6.dp.toPx(), StrokeCap.Round)
         if (x > pad) drawLine(tone, Offset(pad, y), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
-        repeat(steps) { i ->
+        if (marks) repeat(steps) { i ->
             val tx = pad + (size.width - 2 * pad) * i / (steps - 1)
             drawCircle(if (tx <= x) Color(0x99FFFFFF) else Color(0xFF6A779B), 1.5.dp.toPx(), Offset(tx, y))
         }

@@ -108,7 +108,7 @@ fun GameStrip(ui: UiState, pick: (Game) -> Unit, library: () -> Unit) = Row(
 }
 
 @Composable
-private fun BackTitle(text: String, back: () -> Unit) = Row(
+fun BackTitle(text: String, back: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
 ) {
     Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).press("Back", back).semantics { contentDescription = "Back" }, Alignment.Center) { Ico(Icon.BACK) }

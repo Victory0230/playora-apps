@@ -85,10 +85,11 @@ private fun Setting(name: String, content: @Composable () -> Unit) = Column(
 // ---- Touch controls
 
 @Composable
-fun TouchScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, askOverlay: () -> Unit) {
+fun TouchScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, analyzer: () -> Unit, askOverlay: () -> Unit) {
     val s = ui.settings
     val c = LocalContext.current
     Title("Touch controls", ui.game.label, profiles)
+    AnalyzerCard(analyzer)
     Glass {
         val strip by animateDpAsState(if (s.edgeGuard) listOf(8, 15, 24)[s.edgeArea].dp else 0.dp, label = "strip")
         Box(
@@ -468,7 +469,7 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
             ) { Txt(name, 16, weight = 500); Ico(Icon.OUT, size = 20.dp, color = Ink.Link) }
         }
     }
-    Txt("OverBoost X v5", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
+    Txt("OverBoost X v6", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
 }
 
 @Composable

@@ -19,7 +19,8 @@ jobs:
           mkdir -p /tmp/result
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon assembleRelease 2>&1 | tail -n 150 | tee /tmp/result/build.log
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease 2>&1 | tail -n 150 | tee /tmp/result/build.log || { cp app/build/test-results/testReleaseUnitTest/*.xml /tmp/result/ 2>/dev/null; exit 1; }
+          cp app/build/test-results/testReleaseUnitTest/*.xml /tmp/result/
           cp app/build/outputs/apk/release/*.apk /tmp/result/OverBoostX-unsigned.apk
       - name: Let the emulator use hardware speed
         run: |

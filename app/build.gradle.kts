@@ -12,8 +12,8 @@ android {
         applicationId = "al.overboost.x"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "v5"
+        versionCode = 6
+        versionName = "v6"
     }
     buildTypes {
         release {
@@ -41,4 +41,5 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    testImplementation("junit:junit:4.13.2")
 }

@@ -1,5 +1,6 @@
 package al.overboost.x
 
+import al.overboost.x.ui.AnalyzerScreen
 import al.overboost.x.ui.BeamButton
 import al.overboost.x.ui.GhostButton
 import al.overboost.x.ui.GpuScreen
@@ -82,6 +83,9 @@ private enum class Tab(val label: String, val icon: String, val glow: Offset) {
 
     /** Opened from the game rows, not from the bar. */
     GAMES("Games", Icon.GRID, Offset(0.85f, 0.12f)),
+
+    /** Opened from the Touch page. */
+    ANALYZER("Analyzer", Icon.AIM, Offset(0.2f, 0.1f)),
 }
 
 /** A question about a permission, asked before the phone's own page opens. */
@@ -150,7 +154,7 @@ class MainActivity : ComponentActivity() {
         val session by SessionService.state.collectAsStateWithLifecycle()
         var tab by rememberSaveable { mutableStateOf(first) }
         var ask by remember { mutableStateOf<Ask?>(null) }
-        BackHandler(tab != Tab.HOME) { tab = Tab.HOME }
+        BackHandler(tab != Tab.HOME) { tab = if (tab == Tab.ANALYZER) Tab.TOUCH else Tab.HOME }
 
         fun askOverlay(skipLabel: String = "Not now", skip: () -> Unit = {}) {
             ask = Ask(
@@ -193,7 +197,8 @@ class MainActivity : ComponentActivity() {
                         when (page) {
                             Tab.HOME -> HomeScreen(ui, session, vm::pickGame) { tab = Tab.GAMES }
                             Tab.GAMES -> LibraryScreen(ui, vm, ::start, { tab = Tab.HOME }) { vm.pickGame(it); tab = Tab.PROFILES }
-                            Tab.TOUCH -> TouchScreen(ui, vm, { tab = Tab.PROFILES }) { askOverlay() }
+                            Tab.TOUCH -> TouchScreen(ui, vm, { tab = Tab.PROFILES }, { tab = Tab.ANALYZER }) { askOverlay() }
+                            Tab.ANALYZER -> AnalyzerScreen { tab = Tab.TOUCH }
                             Tab.GPU -> GpuScreen(ui, vm) { tab = Tab.PROFILES }
                             Tab.PERFORMANCE -> PerformanceScreen(ui)
                             Tab.PROFILES -> ProfilesScreen(ui, vm, { tab = Tab.GAMES }, { askOverlay() }, ::askDnd)
@@ -239,8 +244,8 @@ class MainActivity : ComponentActivity() {
         }.navigationBarsPadding(), Alignment.Center,
     ) {
         Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(72.dp).padding(horizontal = 4.dp)) {
-            Tab.entries.filter { it != Tab.GAMES }.forEach { t ->
-                val on = t == tab || (t == Tab.HOME && tab == Tab.GAMES)
+            Tab.entries.filter { it != Tab.GAMES && it != Tab.ANALYZER }.forEach { t ->
+                val on = t == tab || (t == Tab.HOME && tab == Tab.GAMES) || (t == Tab.TOUCH && tab == Tab.ANALYZER)
                 val ink by animateColorAsState(if (on) Ink.Ice else Color(0xFF93A1C4), label = "ink")
                 val bar by animateDpAsState(if (on) 34.dp else 0.dp, label = "bar")
                 Box(Modifier.weight(1f).fillMaxSize().selectable(on, role = Role.Tab) { pick(t) }, Alignment.Center) {
