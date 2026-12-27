@@ -9,7 +9,15 @@ jobs:
   build:
     if: "!contains(github.event.head_commit.message, '[result]')"
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a14, api: 34, script: bash test/controls.sh 34 }
+          - { name: a10, api: 29, script: bash test/controls.sh 29 }
+          - { name: a16, api: 36, script: bash test/controls.sh 36 }
+          - { name: screens, api: 34, script: bash test/screens.sh }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -27,50 +35,26 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Press every control, Android 14
+      - name: Use it on a virtual phone
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           force-avd-creation: false
-          avd-name: phone34
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: bash test/controls.sh 34
-      - name: Press every control, Android 10
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 29
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          force-avd-creation: false
-          avd-name: phone29
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: bash test/controls.sh 29
-      - name: Press every control, Android 16
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          force-avd-creation: false
-          avd-name: phone36
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: bash test/controls.sh 36
+          script: ${{ matrix.script }}
       - name: Hand over the result
         if: always()
         run: |
-          rm -rf result && cp -r /tmp/result result
+          mkdir -p result
+          if [ ${{ matrix.name }} = screens ]; then cp -r /tmp/result/. result/
+          else cp -r /tmp/result/*-${{ matrix.api }}* result/; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f result
-          git commit -m "[result] build and screens" && git push origin HEAD:overboost-x
+          git commit -m "[result] ${{ matrix.name }}"
+          for k in 1 2 3 4 5 6; do git pull --rebase -X theirs origin overboost-x && git push origin HEAD:overboost-x && break; sleep $((RANDOM % 9 + 3)); done

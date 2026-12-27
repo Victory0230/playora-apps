@@ -100,12 +100,13 @@ class ControlsTest {
     private fun find(text: String, nth: Int = 0, label: Boolean = false): UiObject2 {
         fun now() = (if (label) d.findObjects(By.desc(text)) else d.findObjects(By.text(text)).ifEmpty { d.findObjects(By.desc(text)) }).filter { visible(it) }.getOrNull(nth)
         val x = d.displayWidth / 2
-        for (up in listOf(true, false)) repeat(16) {
+        for (up in listOf(true, false)) repeat(20) {
             try { now()?.let { return it } } catch (e: StaleObjectException) { /* look again */ }
             val a = (d.displayHeight * 0.62).toInt()
-            val b = (d.displayHeight * 0.36).toInt()
-            if (up) d.swipe(8, a, 8, b, 25) else d.swipe(8, b, 8, a, 25)
-            SystemClock.sleep(250)
+            val b = (d.displayHeight * 0.38).toInt()
+            // Slow, so the page does not run on by itself.
+            if (up) d.swipe(8, a, 8, b, 60) else d.swipe(8, b, 8, a, 60)
+            SystemClock.sleep(150)
         }
         until("“$text” is on the page (x $x)", 500) { now() != null }
         return now()!!
@@ -116,6 +117,15 @@ class ControlsTest {
         note("tap $text")
         d.click(at.x, at.y)
         SystemClock.sleep(350)
+    }
+
+    /** Types with the keyboard, like a player. */
+    private fun type(field: String, word: String) {
+        val p = find(field, label = true).visibleCenter
+        d.click(p.x, p.y)
+        SystemClock.sleep(600)
+        sh("input text $word")
+        until("$word is typed") { d.findObject(By.text(word)) != null }
     }
 
     private fun sees(text: String, ms: Long = 8000) = until("sees “$text”", ms) { d.findObject(By.textContains(text)) != null }
@@ -189,8 +199,7 @@ class ControlsTest {
         SetupStore(c).all(ff.pkg).forEach { SetupStore(c).delete(ff.pkg, it.name) }
         ProfileStore(c).saveCustom(ff, GameSettings(brightness = 80, dnd = true))
         page(PROFILES)
-        find("Name, for example Ranked"); d.findObject(By.desc("Name, for example Ranked")).text = "Ranked"
-        SystemClock.sleep(500)
+        find("Name, for example Ranked"); type("Name, for example Ranked", "Ranked")
         tap("Save")
         until("setup is stored") { SetupStore(c).all(ff.pkg).map { it.name } == listOf("Ranked") }
         ProfileStore(c).saveCustom(ff, GameSettings())
@@ -301,7 +310,7 @@ class ControlsTest {
         // Someone turns it off in the middle: the report must not keep saying On.
         sh("cmd notification set_dnd off")
         if (zen() == "0") until("report notices the change") { report().first().state == State.OFF }
-        page(HOME); sees("Background sync is paused")
+        page(HOME); find("Background sync is paused")
         end()
         until("everything is back") { zen() == "0" && syncs() && window("OverBoostPanel") == null && SessionService.state.value == null }
     }
@@ -312,7 +321,7 @@ class ControlsTest {
         until("a carrier window asks for brightness") { window("OverBoostRequest")?.contains("sbrt=0.2") == true }
         assertTrue("no panel", window("OverBoostPanel") == null)
         until("the display itself is dimmed") {
-            Regex("mScreenBrightness=([0-9.]+)|mBrightness=([0-9.]+)").findAll(sh("dumpsys display")).any { m -> m.groupValues.drop(1).any { v -> v.toFloatOrNull()?.let { it in 0.15f..0.25f } == true } }
+            sh("dumpsys power").contains("mScreenBrightnessOverrideFromWindowManager=51") || Regex("mScreenBrightness=([0-9.]+)|mBrightness=([0-9.]+)").findAll(sh("dumpsys display")).any { m -> m.groupValues.drop(1).any { v -> v.toFloatOrNull()?.let { it in 0.15f..0.25f } == true } }
         }
         assertEquals("not claimed as confirmed", State.ASKED, report().last().state)
         page(HOME); end()
@@ -322,7 +331,7 @@ class ControlsTest {
     @Test fun e3_withoutPermissionNothingIsClaimed() {
         allow(false)
         SystemClock.sleep(500)
-        page(PROFILES); find("Do Not Disturb"); sees("Needs permission")
+        page(PROFILES); find("Needs permission")
         page(GAMES)
         val y = find("Free Fire").visibleBounds.top
         val b = d.findObjects(By.text("PLAY")).filter { visible(it) }.minBy { kotlin.math.abs(it.visibleBounds.centerY() - y) }.visibleCenter
@@ -361,7 +370,7 @@ class ControlsTest {
         assertFalse("a plain app is not a game", "test.notes" in found)
         page(GAMES)
         tap("Add a game")
-        find("Search your apps"); d.findObject(By.desc("Search your apps")).text = "Plain"
+        find("Search your apps"); type("Search your apps", "Plain")
         until("the search leaves one app") { d.findObjects(By.text("Add")).size == 1 }
         tap("Add")
         until("it is added") { GameLibrary(c).games().any { it.game.pkg == "test.notes" } }
@@ -409,7 +418,7 @@ class ControlsTest {
         slide("Simulator speed", 1f); until("speed 200") { p().speed == 200 }
         slide("Simulator speed", (speed - 50) / 150f); until("speed back") { p().speed == speed }
         tap("Add player")
-        d.findObject(By.desc("Player name")).text = "Ana"
+        type("Player name", "Ana")
         tap("Save")
         until("second player") { DragStore.book(c).value.players.size == 2 }
         tap("Player 1"); until("switches player") { DragStore.book(c).value.current == 0 }

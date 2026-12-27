@@ -28,8 +28,4 @@ PY
 adb logcat -d -s CONTROLS:I > $O/steps-$A.txt
 adb logcat -d -s AndroidRuntime:E | grep -A30 FATAL | tail -80 > $O/crash-$A.txt
 adb pull /sdcard/Android/data/$P/files $O/shots-$A >/dev/null 2>&1
-if [ $A = 34 ]; then
-  adb uninstall $P.test; adb uninstall $P
-  bash test/screens.sh
-fi
 exit 0
