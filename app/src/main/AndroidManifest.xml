@@ -14,8 +14,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
-        <package android:name="com.dts.freefireth" />
-        <package android:name="com.dts.freefiremax" />
+        <!-- Apps with a launcher icon, so games can be found without the restricted QUERY_ALL_PACKAGES -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <package android:name="com.miui.securitycenter" />
         <intent>
             <action android:name="com.miui.gamebooster.action.ACCESS_MAINACTIVITY" />

@@ -63,17 +63,21 @@ class SessionService : Service() {
     companion object {
         private const val END = "end"
         private const val PANEL = "panel"
-        private const val EXTRA_GAME = "game"
+        private const val EXTRA_PKG = "pkg"
+        private const val EXTRA_LABEL = "label"
         private const val CHANNEL = "session"
         private val current = MutableStateFlow<Session?>(null)
         val state: StateFlow<Session?> = current
 
         fun start(c: Context, game: Game) = ContextCompat.startForegroundService(
-            c, Intent(c, SessionService::class.java).putExtra(EXTRA_GAME, game.name),
+            c, intent(c, game),
         )
 
-        fun showPanel(c: Context) =
-            ContextCompat.startForegroundService(c, Intent(c, SessionService::class.java).setAction(PANEL))
+        /** The panel alone, looking as it does in [game]. */
+        fun showPanel(c: Context, game: Game) = ContextCompat.startForegroundService(c, intent(c, game).setAction(PANEL))
+
+        private fun intent(c: Context, game: Game) = Intent(c, SessionService::class.java)
+            .putExtra(EXTRA_PKG, game.pkg).putExtra(EXTRA_LABEL, game.label)
 
         fun stop(c: Context) {
             c.stopService(Intent(c, SessionService::class.java))
@@ -89,6 +93,7 @@ class SessionService : Service() {
     private val panel = MutableStateFlow(PanelState())
     private val cpu = CpuReader()
     private var settings = GameSettings()
+    private lateinit var look: StateFlow<PanelConfig>
     private var startedAt = 0L
 
     private val tick = object : Runnable {
@@ -105,7 +110,6 @@ class SessionService : Service() {
         super.onCreate()
         wm = getSystemService(WindowManager::class.java)
         getSystemService(DisplayManager::class.java).registerDisplayListener(turned, handler)
-        PanelStore.load(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -115,7 +119,9 @@ class SessionService : Service() {
         } else {
             startForeground(1, note)
         }
-        val game = Game.entries.firstOrNull { it.name == intent?.getStringExtra(EXTRA_GAME) }
+        val pkg = intent?.getStringExtra(EXTRA_PKG)
+        val game = pkg?.let { Game(it, intent.getStringExtra(EXTRA_LABEL) ?: it) }
+        look = PanelStore.config(this, pkg ?: UiState.NO_GAME.pkg)
         if (intent?.action == PANEL) {
             begin(GameSettings())
             if (showPanel(requestHz = false).first().ok) current.value = Session(null, emptyList()) else stopSelf()
@@ -211,7 +217,7 @@ class SessionService : Service() {
             setViewTreeLifecycleOwner(life)
             setViewTreeSavedStateRegistryOwner(life)
             addView(ComposeView(context).apply {
-                setContent { PanelOverlay(panel, PanelStore.config, actions) }
+                setContent { PanelOverlay(panel, look, actions) }
             })
         }
         try {

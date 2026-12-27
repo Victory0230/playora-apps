@@ -4,6 +4,8 @@ import al.overboost.x.ui.BeamButton
 import al.overboost.x.ui.GhostButton
 import al.overboost.x.ui.GpuScreen
 import al.overboost.x.ui.HomeScreen
+import al.overboost.x.ui.LibraryScreen
+import al.overboost.x.ui.StartButton
 import al.overboost.x.ui.Ico
 import al.overboost.x.ui.Icon
 import al.overboost.x.ui.Ink
@@ -77,6 +79,9 @@ private enum class Tab(val label: String, val icon: String, val glow: Offset) {
     PERFORMANCE("Performance", Icon.PULSE, Offset(0.5f, 0.14f)),
     PROFILES("Profiles", Icon.SLIDERS, Offset(1f, 0.2f)),
     SETTINGS("Settings", Icon.GEAR, Offset(0f, 0.16f)),
+
+    /** Opened from the game rows, not from the bar. */
+    GAMES("Games", Icon.GRID, Offset(0.85f, 0.12f)),
 }
 
 /** A question about a permission, asked before the phone's own page opens. */
@@ -110,6 +115,7 @@ class MainActivity : ComponentActivity() {
             say("Your phone settings are back")
         }
         vm.refresh()
+        vm.scan()
     }
 
     private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -121,7 +127,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun play(game: Game) {
-        val launch = packageManager.getLaunchIntentForPackage(game.pkg) ?: return PhoneSettings.store(this, game.pkg)
+        val launch = packageManager.getLaunchIntentForPackage(game.pkg)
+        if (launch == null) {
+            say("${game.label} could not be opened")
+            vm.scan()
+            return
+        }
         withNotifications {
             SessionService.start(this, game)
             try {
@@ -154,11 +165,12 @@ class MainActivity : ComponentActivity() {
                 { PhoneSettings.dnd(this) }, "Not now", {},
             )
         }
-        fun start() {
-            val s = ui.settings
-            if (ui.game in ui.installed && (s.hud || s.edgeGuard) && !ui.permissions.overlay) askOverlay("Play without it") { play(ui.game) }
-            else play(ui.game)
+        fun start(game: Game) {
+            vm.pickGame(game)
+            val s = vm.ui.value.settings
+            if ((s.hud || s.edgeGuard) && !ui.permissions.overlay) askOverlay("Play without it") { play(game) } else play(game)
         }
+        val playing = session?.game != null
 
         Column(
             Modifier.fillMaxSize().background(Ink.Ground).drawBehind {
@@ -179,16 +191,17 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) {
                     Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(20.dp, 16.dp), Arrangement.spacedBy(16.dp)) {
                         when (page) {
-                            Tab.HOME -> HomeScreen(ui, session, ::start) { SessionService.stop(this@MainActivity) }
+                            Tab.HOME -> HomeScreen(ui, session, vm::pickGame) { tab = Tab.GAMES }
+                            Tab.GAMES -> LibraryScreen(ui, vm, ::start, { tab = Tab.HOME }) { vm.pickGame(it); tab = Tab.PROFILES }
                             Tab.TOUCH -> TouchScreen(ui, vm, { tab = Tab.PROFILES }) { askOverlay() }
                             Tab.GPU -> GpuScreen(ui, vm) { tab = Tab.PROFILES }
                             Tab.PERFORMANCE -> PerformanceScreen(ui)
-                            Tab.PROFILES -> ProfilesScreen(ui, vm, { askOverlay() }, ::askDnd)
+                            Tab.PROFILES -> ProfilesScreen(ui, vm, { tab = Tab.GAMES }, { askOverlay() }, ::askDnd)
                             Tab.SETTINGS -> SettingsScreen(
                                 ui, session,
                                 showPanel = {
                                     if (!ui.permissions.overlay) askOverlay()
-                                    else withNotifications { SessionService.showPanel(this@MainActivity) }
+                                    else withNotifications { SessionService.showPanel(this@MainActivity, ui.game) }
                                 },
                                 askOverlay = { askOverlay() },
                                 askNotifications = { withNotifications {} },
@@ -197,6 +210,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            if (tab == Tab.HOME) StartButton(
+                ui, playing, { if (ui.hasGame) start(ui.game) else tab = Tab.GAMES }, { SessionService.stop(this@MainActivity) },
+                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+            )
             Bar(tab) { tab = it }
         }
         ask?.let { a ->
@@ -222,8 +239,8 @@ class MainActivity : ComponentActivity() {
         }.navigationBarsPadding(), Alignment.Center,
     ) {
         Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(72.dp).padding(horizontal = 4.dp)) {
-            Tab.entries.forEach { t ->
-                val on = t == tab
+            Tab.entries.filter { it != Tab.GAMES }.forEach { t ->
+                val on = t == tab || (t == Tab.HOME && tab == Tab.GAMES)
                 val ink by animateColorAsState(if (on) Ink.Ice else Color(0xFF93A1C4), label = "ink")
                 val bar by animateDpAsState(if (on) 34.dp else 0.dp, label = "bar")
                 Box(Modifier.weight(1f).fillMaxSize().selectable(on, role = Role.Tab) { pick(t) }, Alignment.Center) {

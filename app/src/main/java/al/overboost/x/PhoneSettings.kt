@@ -30,12 +30,6 @@ object PhoneSettings {
     fun appInfo(c: Context) =
         openOrSay(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
 
-    fun store(c: Context, pkg: String) {
-        if (!open(c, Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))) {
-            openOrSay(c, Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
-        }
-    }
-
     /** Xiaomi's Game Turbo page is undocumented, so known ways are tried in turn. Android has no common page. */
     fun gameSettings(c: Context) {
         val pm = c.packageManager

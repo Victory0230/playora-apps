@@ -4,7 +4,6 @@ import al.overboost.x.CpuReading
 import al.overboost.x.DeviceStats
 import al.overboost.x.EdgeSize
 import al.overboost.x.Fix
-import al.overboost.x.Game
 import al.overboost.x.GameSettings
 import al.overboost.x.MainViewModel
 import al.overboost.x.Mode
@@ -36,11 +35,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +66,7 @@ private fun Title(text: String, game: String? = null, open: () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Txt(text, 32, Modifier.weight(1f), weight = 700, narrow = true)
         if (game != null) Box(Modifier.heightIn(min = 48.dp).press("Choose a profile", open), Alignment.Center) {
-            Txt(game, 15, color = Ink.Link, weight = 500)
+            Txt(game, 15, Modifier.widthIn(max = 150.dp), color = Ink.Link, weight = 500, maxLines = 1)
         }
     }
 
@@ -130,7 +133,7 @@ fun TouchScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, askOverlay
     Column(
         Modifier.fillMaxWidth().clip(Cut).background(Ink.Navy).border(1.dp, Ink.Edge, Cut).padding(16.dp), Arrangement.spacedBy(8.dp),
     ) {
-        listOf("Open Free Fire and swipe in the Game Turbo side panel.", "Tap Enhanced touch controls.", "Set the values you saved here.")
+        listOf("Open ${if (ui.hasGame) ui.game.label else "your game"} and swipe in the Game Turbo side panel.", "Tap Enhanced touch controls.", "Set the values you saved here.")
             .forEachIndexed { i, t ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Txt("${i + 1}.", 15, color = Ink.Lilac, weight = 600)
@@ -153,7 +156,7 @@ fun GpuScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
             Txt("${s.frameRate}", 84, weight = 700, narrow = true, line = androidx.compose.ui.unit.TextUnit(80f, androidx.compose.ui.unit.TextUnitType.Sp))
             Column(Modifier.padding(bottom = 8.dp), horizontalAlignment = Alignment.End) {
-                Txt("Frame rate", 18, weight = 600)
+                Txt("Display rate", 18, weight = 600)
                 Txt(
                     when { !ui.hasRate -> "Saved only"; !ui.permissions.overlay -> "Needs permission"; !s.hud -> "Needs the panel"; else -> "Display request" },
                     14, color = if (asks && ui.permissions.overlay) Ink.Cyan else if (ui.hasRate) Ink.Amber else Ink.Dim,
@@ -173,12 +176,18 @@ fun GpuScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit) {
             vm.edit { it.copy(frameRate = GameSettings.FRAME_RATES[i]) }
         }
         Txt(
-            if (ui.hasRate) "During a session, the display is asked for ${s.frameRate} Hz. ${ui.game.label} still decides how many frames it draws."
+            if (ui.hasRate) "During a session, the display is asked for ${s.frameRate} Hz. The game still decides how many frames it draws."
             else "This display has no ${s.frameRate} Hz mode, so nothing is requested. Your choice is saved.",
             14, color = Ink.Soft,
         )
     }
     Heading("Saved preferences", "Android does not let one app change another game’s graphics. These are your notes for Game Turbo.")
+    Setting("FPS inside the game") {
+        Choices(GameSettings.FRAME_RATES.map { "$it" }, GameSettings.FRAME_RATES.indexOf(s.fpsTarget), false) { i ->
+            vm.edit { it.copy(fpsTarget = GameSettings.FRAME_RATES[i]) }
+        }
+        Txt("Pick the same value in the game’s own graphics settings, if it offers it.", 14, color = Ink.Dim)
+    }
     Setting("Resolution") { Choices(listOf("720p", "Default"), if (s.res720) 0 else 1, false) { i -> vm.edit { it.copy(res720 = i == 0) } } }
     Setting("Texture filtering") { Choices(GameSettings.TEXTURE, s.texture, false, narrow = true) { i -> vm.edit { it.copy(texture = i) } } }
     Setting("Anisotropic filtering") {
@@ -314,19 +323,11 @@ fun PerformanceScreen(ui: UiState) {
 // ---- Profiles
 
 @Composable
-fun ProfilesScreen(ui: UiState, vm: MainViewModel, askOverlay: () -> Unit, askDnd: () -> Unit) {
+fun ProfilesScreen(ui: UiState, vm: MainViewModel, library: () -> Unit, askOverlay: () -> Unit, askDnd: () -> Unit) {
     val s = ui.settings
     Title("Profiles")
-    Row(Modifier.fillMaxWidth().bottomLine(), Arrangement.spacedBy(22.dp)) {
-        Game.entries.forEach { g ->
-            val on = g == ui.game
-            Box(
-                Modifier.height(48.dp).selectable(on, role = Role.Tab) { vm.pickGame(g) }.drawBehind {
-                    if (on) drawLine(Color(0xFF6E8BFF), Offset(0f, size.height), Offset(size.width, size.height), 6.dp.toPx())
-                }, Alignment.Center,
-            ) { Txt(g.label, 17, color = if (on) Ink.Ice else Ink.Dim, weight = 600) }
-        }
-    }
+    GameStrip(ui, vm::pickGame, library)
+    Txt(ui.game.label, 21, Modifier.padding(horizontal = 4.dp), weight = 600, narrow = true)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Mode.entries.forEach { m ->
             val on = m == ui.mode
@@ -376,6 +377,33 @@ fun ProfilesScreen(ui: UiState, vm: MainViewModel, askOverlay: () -> Unit, askDn
             Fact("Edge protection", if (s.edgeGuard) EdgeSize.entries[s.edgeArea].label else "Off", !s.edgeGuard)
         }
     }
+    SavedSetups(ui, vm)
+}
+
+/** Setups saved by name, for this game only. */
+@Composable
+fun SavedSetups(ui: UiState, vm: MainViewModel) {
+    var name by remember(ui.game.pkg) { mutableStateOf("") }
+    Heading("Saved setups", "Keep several versions for ${if (ui.hasGame) ui.game.label else "this game"}. A setup holds every setting and the look of the panel.")
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        ui.setups.forEach { setup ->
+            Row(Modifier.fillMaxWidth().topLine().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt(setup.name, 16, weight = 600, maxLines = 1)
+                    Txt("${setup.settings.frameRate} Hz request, ${setup.settings.fpsTarget} FPS wanted", 14, color = Ink.Dim, maxLines = 1)
+                }
+                Small("Use", Ink.Fill, Color.White) { vm.useSetup(setup) }
+                Small("Delete", Color(0x1A96B4FF), Color(0xFFFFB0A8)) { vm.deleteSetup(setup) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().topLine().padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Field(name, "Name, for example Ranked", Modifier.weight(1f)) { name = it.take(24) }
+            Small("Save", Ink.Fill, Color.White) {
+                vm.saveSetup(name.trim().ifEmpty { "Setup ${ui.setups.size + 1}" })
+                name = ""
+            }
+        }
+    }
 }
 
 // ---- Settings
@@ -384,11 +412,14 @@ fun ProfilesScreen(ui: UiState, vm: MainViewModel, askOverlay: () -> Unit, askDn
 @Composable
 fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () -> Unit, askOverlay: () -> Unit, askNotifications: () -> Unit) {
     val c = LocalContext.current
-    val config by PanelStore.config.collectAsStateWithLifecycle()
-    fun save(n: PanelConfig) = PanelStore.save(c, n)
+    val config by remember(ui.game.pkg) { PanelStore.config(c, ui.game.pkg) }.collectAsStateWithLifecycle()
+    fun save(n: PanelConfig) = PanelStore.save(c, ui.game.pkg, n)
     Title("Settings")
     Glass {
-        Txt("Floating panel", 21, weight = 600, narrow = true)
+        Column {
+            Txt("Floating panel", 21, weight = 600, narrow = true)
+            Txt(if (ui.hasGame) "How it looks in ${ui.game.label}" else "Every game keeps its own look", 14, color = Ink.Dim, maxLines = 1)
+        }
         Box(
             Modifier.fillMaxWidth().heightIn(min = 124.dp).clip(RoundedCornerShape(16.dp))
                 .background(Brush.linearGradient(listOf(Color(0xFF24406B), Color(0xFF5A4470), Color(0xFF1B2745)))).padding(8.dp),
@@ -437,7 +468,7 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
             ) { Txt(name, 16, weight = 500); Ico(Icon.OUT, size = 20.dp, color = Ink.Link) }
         }
     }
-    Txt("OverBoost X v3", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
+    Txt("OverBoost X v4", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
 }
 
 @Composable

@@ -78,6 +78,9 @@ object Icon {
     const val EDGES = "M4 5v14M20 5v14M8 8h8v8H8z"
     const val SUN = "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0 -8zM12 3v2M12 19v2M3 12h2M19 12h2"
     const val SHIELD = "M12 2.5l8 3v6c0 5 -3.4 8.3 -8 9.8c-4.6 -1.5 -8 -4.8 -8 -9.8v-6zM8.5 12l2.6 2.6l4.6 -5.2"
+    const val GRID = "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z"
+    const val PLUS = "M12 5v14M5 12h14"
+    const val BACK = "M14.5 5l-7 7 7 7"
     const val ALERT = "M12 3L2.5 20h19zM12 10v4.5M12 17.2v0.3"
 }
 

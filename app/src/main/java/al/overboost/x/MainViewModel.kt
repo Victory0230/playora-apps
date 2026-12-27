@@ -18,11 +18,19 @@ import kotlinx.coroutines.withContext
 
 data class Permissions(val overlay: Boolean = false, val dnd: Boolean = false, val notifications: Boolean = false)
 
+/** Profile line of a game card. */
+data class CardInfo(val mode: Mode, val hz: Int)
+
 data class UiState(
-    val game: Game = Game.FREE_FIRE,
+    val game: Game = NO_GAME,
     val mode: Mode = Mode.PERFORMANCE,
     val settings: GameSettings = GameSettings(),
-    val installed: Set<Game> = emptySet(),
+    val library: List<InstalledApp> = emptyList(),
+    val cards: Map<String, CardInfo> = emptyMap(),
+    /** Apps that can be added by hand, or null while they are being read. */
+    val others: List<InstalledApp>? = null,
+    val scanned: Boolean = false,
+    val setups: List<SavedSetup> = emptyList(),
     val permissions: Permissions = Permissions(),
     /** The display has a mode for the chosen frame rate. */
     val hasRate: Boolean = false,
@@ -31,18 +39,24 @@ data class UiState(
     val ramTrend: List<Int> = emptyList(),
     val gpu: GpuInfo? = null,
     val gpuRead: Boolean = false,
-)
+) {
+    val hasGame: Boolean get() = library.any { it.game.pkg == game.pkg }
+
+    companion object {
+        val NO_GAME = Game("default", "No game yet")
+    }
+}
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = ProfileStore(app)
+    private val setups = SetupStore(app)
+    private val library = GameLibrary(app)
     private val cpu = CpuReader()
     private val state = MutableStateFlow(UiState())
     val ui: StateFlow<UiState> = state
 
     init {
-        PanelStore.load(app)
-        val installed = installed()
-        state.update { it.copy(game = store.game ?: installed.firstOrNull() ?: Game.FREE_FIRE, installed = installed) }
+        state.update { it.copy(game = store.game ?: UiState.NO_GAME) }
         refresh()
         viewModelScope.launch {
             val gpu = withContext(Dispatchers.Default) { DeviceStats.gpu() }
@@ -50,14 +64,54 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun installed(): Set<Game> = Game.entries.filter { g ->
-        try {
-            getApplication<Application>().packageManager.getPackageInfo(g.pkg, 0)
-            true
-        } catch (e: PackageManager.NameNotFoundException) {
-            false
+    /** Looks through the installed apps again. Runs whenever the app comes back on screen. */
+    fun scan() {
+        viewModelScope.launch {
+            val games = withContext(Dispatchers.IO) { library.games() }
+            state.update { it.copy(library = games, scanned = true) }
+            val now = games.firstOrNull { it.game.pkg == state.value.game.pkg }
+            val next = (now ?: games.firstOrNull())?.game ?: UiState.NO_GAME
+            if (next != state.value.game) pickGame(next) else refresh()
         }
-    }.toSet()
+    }
+
+    fun loadOthers() {
+        state.update { it.copy(others = null) }
+        viewModelScope.launch {
+            val apps = withContext(Dispatchers.IO) { library.others() }
+            state.update { it.copy(others = apps) }
+        }
+    }
+
+    fun addGame(g: Game) {
+        library.add(g.pkg)
+        pickGame(g)
+        scan()
+    }
+
+    fun removeGame(g: Game) {
+        library.remove(g.pkg)
+        scan()
+    }
+
+    fun saveSetup(name: String) {
+        val s = state.value
+        val panel = PanelStore.config(getApplication(), s.game.pkg).value
+        setups.save(s.game.pkg, SavedSetup(name, s.settings, panel))
+        refresh()
+    }
+
+    fun useSetup(setup: SavedSetup) {
+        val pkg = state.value.game.pkg
+        PanelStore.save(getApplication(), pkg, setup.panel)
+        store.saveCustom(state.value.game, setup.settings)
+        refresh()
+    }
+
+    fun deleteSetup(setup: SavedSetup) {
+        setups.delete(state.value.game.pkg, setup.name)
+        refresh()
+    }
 
     /** Reads everything that may have changed while another app was on screen. */
     fun refresh() {
@@ -68,7 +122,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 mode = store.mode(it.game),
                 settings = s,
                 hasRate = DeviceStats.modeFor(c, s.frameRate) != null,
-                installed = installed(),
+                cards = it.library.associate { g -> g.game.pkg to CardInfo(store.mode(g.game), store.settings(g.game).frameRate) },
+                setups = setups.all(it.game.pkg),
                 permissions = Permissions(
                     overlay = Settings.canDrawOverlays(c),
                     dnd = SystemTweaks.dndAllowed(c),
@@ -80,7 +135,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun pickGame(g: Game) {
-        store.game = g
+        if (g != UiState.NO_GAME) store.game = g
         state.update { it.copy(game = g) }
         refresh()
     }

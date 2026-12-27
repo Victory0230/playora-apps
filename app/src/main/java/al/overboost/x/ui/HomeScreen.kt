@@ -1,7 +1,7 @@
 package al.overboost.x.ui
 
 import al.overboost.x.CpuReading
-import al.overboost.x.DeviceStats
+import al.overboost.x.Game
 import al.overboost.x.SessionService
 import al.overboost.x.UiState
 import al.overboost.x.verdict
@@ -96,12 +96,12 @@ private fun Modifier.cell(right: Boolean) = drawBehind {
 }
 
 @Composable
-fun HomeScreen(ui: UiState, session: SessionService.Session?, start: () -> Unit, stop: () -> Unit) {
+fun HomeScreen(ui: UiState, session: SessionService.Session?, pick: (Game) -> Unit, library: () -> Unit) {
     val (fps, fpsTrend) = rememberFps()
     val s = ui.stats
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Logo()
-        Txt("OverBoost X", 40, weight = 700, narrow = true)
+        Logo(172.dp)
+        Txt("OverBoost X", 38, weight = 700, narrow = true)
     }
     Glass(padding = 0.dp, gap = 0.dp) {
         Row {
@@ -123,6 +123,7 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, start: () -> Unit,
             Txt(ui.gpu?.name ?: if (ui.gpuRead) "Not available" else "Reading", 15, Modifier.padding(start = 16.dp), weight = 600, maxLines = 1)
         }
     }
+    GameStrip(ui, pick, library)
     val (good, head, why) = s?.verdict() ?: Triple(true, "Reading your phone.", "")
     Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Ico(if (good) Icon.SHIELD else Icon.ALERT, size = 26.dp, color = if (good) Color(0xFF5CC8FF) else Ink.Amber)
@@ -143,10 +144,15 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, start: () -> Unit,
             }
         }
     }
+}
+
+/** Stays in reach under the scrolling dashboard. */
+@Composable
+fun StartButton(ui: UiState, playing: Boolean, start: () -> Unit, stop: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 8.dp, bottomEnd = 24.dp, bottomStart = 8.dp)
     Row(
-        Modifier.fillMaxWidth().springPress(source)
+        modifier.fillMaxWidth().springPress(source)
             .shadow(22.dp, shape, ambientColor = Color(0xFF4A56FF), spotColor = Color(0xFF4A56FF))
             .clip(shape).background(Ink.Beam)
             .clickable(source, null, role = Role.Button) { if (playing) stop() else start() }
@@ -158,9 +164,10 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, start: () -> Unit,
             Txt(
                 when {
                     playing -> "Puts your phone settings back"
-                    ui.game !in ui.installed -> "${ui.game.label} is not installed"
+                    !ui.scanned && ui.game == UiState.NO_GAME -> "Looking for your games"
+                    !ui.hasGame && ui.scanned -> "Add your first game"
                     else -> "${ui.game.label}, ${ui.mode.label} profile"
-                }, 14, color = Color.White,
+                }, 14, color = Color.White, maxLines = 1,
             )
         }
         Ico(Icon.BOLT, size = 36.dp, color = Color.White, filled = true)

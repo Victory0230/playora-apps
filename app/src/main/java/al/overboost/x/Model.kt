@@ -3,13 +3,12 @@ package al.overboost.x
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-enum class Game(val pkg: String, val label: String) {
-    FREE_FIRE("com.dts.freefireth", "Free Fire"),
-    FREE_FIRE_MAX("com.dts.freefiremax", "Free Fire MAX"),
-}
+/** Any installed app the player treats as a game. Everything is saved under its package name. */
+data class Game(val pkg: String, val label: String)
 
 enum class Mode(val label: String, val about: String) {
     PERFORMANCE("Performance", "120 Hz request, quiet, edges protected"),
@@ -30,6 +29,7 @@ data class GameSettings(
     val edgeGuard: Boolean = false,
     val edgeArea: Int = 0, // index in EdgeSize
     // Notes only: no Android API lets an app change these in another game
+    val fpsTarget: Int = 60,
     val res720: Boolean = false,
     val aniso: Int = 1,
     val texture: Int = 0,
@@ -41,7 +41,7 @@ data class GameSettings(
     val smallGestures: Int = 1,
 ) {
     fun toJson(): String = JSONObject()
-        .put("hud", hud).put("frameRate", frameRate).put("brightness", brightness)
+        .put("hud", hud).put("frameRate", frameRate).put("fpsTarget", fpsTarget).put("brightness", brightness)
         .put("dnd", dnd).put("pauseSync", pauseSync).put("res720", res720)
         .put("aniso", aniso).put("texture", texture).put("lod", lod.toDouble())
         .put("multithread", multithread).put("edgeGuard", edgeGuard).put("edgeArea", edgeArea)
@@ -62,6 +62,7 @@ data class GameSettings(
             GameSettings(
                 hud = j.optBoolean("hud", d.hud),
                 frameRate = j.optInt("frameRate", d.frameRate).takeIf { it in FRAME_RATES } ?: d.frameRate,
+                fpsTarget = j.optInt("fpsTarget", j.optInt("frameRate", d.fpsTarget)).takeIf { it in FRAME_RATES } ?: d.fpsTarget,
                 brightness = j.optInt("brightness", d.brightness).takeIf { it in BRIGHTNESS } ?: d.brightness,
                 dnd = j.optBoolean("dnd", d.dnd),
                 pauseSync = j.optBoolean("pauseSync", d.pauseSync),
@@ -87,10 +88,15 @@ data class GameSettings(
 class ProfileStore(context: Context) {
     private val prefs = context.getSharedPreferences("profiles", Context.MODE_PRIVATE)
 
-    /** The game that Start gaming opens, or null before the first choice. */
+    /** The last selected game, or null before the first choice. */
     var game: Game?
-        get() = Game.entries.firstOrNull { it.name == prefs.getString("game", null) }
-        set(g) = prefs.edit().putString("game", g?.name).apply()
+        get() = when (val pkg = prefs.getString("game", null)) {
+            null -> null
+            "FREE_FIRE" -> Game("com.dts.freefireth", "Free Fire") // written by v3
+            "FREE_FIRE_MAX" -> Game("com.dts.freefiremax", "Free Fire MAX")
+            else -> Game(pkg, prefs.getString("game_label", null) ?: pkg)
+        }
+        set(g) = prefs.edit().putString("game", g?.pkg).putString("game_label", g?.label).apply()
 
     fun mode(game: Game): Mode =
         Mode.entries.firstOrNull { it.name == prefs.getString("mode_${game.pkg}", null) } ?: Mode.PERFORMANCE
@@ -103,9 +109,9 @@ class ProfileStore(context: Context) {
 
     fun settings(game: Game): GameSettings = when (mode(game)) {
         Mode.PERFORMANCE -> GameSettings(
-            frameRate = 120, dnd = true, pauseSync = true, edgeGuard = true, sensitivity = 2,
+            frameRate = 120, fpsTarget = 120, dnd = true, pauseSync = true, edgeGuard = true, sensitivity = 2,
         )
-        Mode.BALANCED -> GameSettings(frameRate = 90, dnd = true, aniso = 4, texture = 1)
+        Mode.BALANCED -> GameSettings(frameRate = 90, fpsTarget = 90, dnd = true, aniso = 4, texture = 1)
         Mode.BATTERY -> GameSettings(frameRate = 60, brightness = 40, pauseSync = true, res720 = true)
         Mode.CUSTOM -> prefs.getString("custom_${game.pkg}", null)?.let(GameSettings::fromJson) ?: GameSettings()
     }
@@ -113,6 +119,37 @@ class ProfileStore(context: Context) {
     fun saveCustom(game: Game, s: GameSettings) {
         prefs.edit().putString("custom_${game.pkg}", s.toJson())
             .putString("mode_${game.pkg}", Mode.CUSTOM.name).apply()
+    }
+}
+
+/** A setup the player saved by name: the game's settings and how its panel looks. */
+data class SavedSetup(val name: String, val settings: GameSettings, val panel: PanelConfig)
+
+class SetupStore(context: Context) {
+    private val prefs = context.getSharedPreferences("setups", Context.MODE_PRIVATE)
+
+    fun all(pkg: String): List<SavedSetup> = try {
+        val a = JSONArray(prefs.getString(pkg, "[]"))
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.getJSONObject(i)
+            val s = GameSettings.fromJson(o.getString("settings")) ?: return@mapNotNull null
+            SavedSetup(o.getString("name"), s, PanelConfig.fromJson(o.optString("panel")))
+        }
+    } catch (e: JSONException) {
+        emptyList()
+    }
+
+    /** Saving under a name that exists replaces it. */
+    fun save(pkg: String, setup: SavedSetup) = write(pkg, all(pkg).filter { it.name != setup.name } + setup)
+
+    fun delete(pkg: String, name: String) = write(pkg, all(pkg).filter { it.name != name })
+
+    private fun write(pkg: String, list: List<SavedSetup>) {
+        val a = JSONArray()
+        list.forEach {
+            a.put(JSONObject().put("name", it.name).put("settings", it.settings.toJson()).put("panel", it.panel.toJson()))
+        }
+        prefs.edit().putString(pkg, a.toString()).apply()
     }
 }
 
@@ -124,20 +161,42 @@ data class PanelConfig(
     val items: Set<PanelItem> = setOf(PanelItem.DISPLAY, PanelItem.TEMPERATURE),
     val size: Int = 100,
     val opacity: Int = 90,
-)
+) {
+    fun toJson(): String = JSONObject().put("items", JSONArray(items.map { it.name }))
+        .put("size", size).put("opacity", opacity).toString()
 
-/** How the floating panel looks. The app edits it and the running panel follows at once. */
+    companion object {
+        fun fromJson(text: String?): PanelConfig {
+            val d = PanelConfig()
+            if (text.isNullOrEmpty()) return d
+            return try {
+                val j = JSONObject(text)
+                val a = j.getJSONArray("items")
+                PanelConfig(
+                    items = (0 until a.length()).mapNotNull { i -> PanelItem.entries.firstOrNull { it.name == a.getString(i) } }.toSet(),
+                    size = j.optInt("size", d.size).coerceIn(80, 120),
+                    opacity = j.optInt("opacity", d.opacity).coerceIn(40, 100),
+                )
+            } catch (e: JSONException) {
+                d
+            }
+        }
+    }
+}
+
+/** How the floating panel looks in each game. The app edits it and a running panel follows at once. */
 object PanelStore {
-    private val flow = MutableStateFlow(PanelConfig())
-    val config: StateFlow<PanelConfig> = flow
-    private var loaded = false
+    private val flows = mutableMapOf<String, MutableStateFlow<PanelConfig>>()
 
-    fun load(c: Context) {
-        if (loaded) return
-        loaded = true
+    private fun flow(c: Context, pkg: String) = flows.getOrPut(pkg) {
         val p = c.getSharedPreferences("panel", Context.MODE_PRIVATE)
+        MutableStateFlow(p.getString("game_$pkg", null)?.let(PanelConfig::fromJson) ?: v3(p))
+    }
+
+    /** v3 had one look for all games. It stays the starting point of every game. */
+    private fun v3(p: android.content.SharedPreferences): PanelConfig {
         val d = PanelConfig()
-        flow.value = PanelConfig(
+        return PanelConfig(
             items = p.getStringSet("items", null)
                 ?.mapNotNull { n -> PanelItem.entries.firstOrNull { it.name == n } }?.toSet() ?: d.items,
             size = p.getInt("size", d.size).coerceIn(80, 120),
@@ -145,11 +204,11 @@ object PanelStore {
         )
     }
 
-    fun save(c: Context, config: PanelConfig) {
-        flow.value = config
-        c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit()
-            .putStringSet("items", config.items.map { it.name }.toSet())
-            .putInt("size", config.size).putInt("opacity", config.opacity).apply()
+    fun config(c: Context, pkg: String): StateFlow<PanelConfig> = flow(c, pkg)
+
+    fun save(c: Context, pkg: String, config: PanelConfig) {
+        flow(c, pkg).value = config
+        c.getSharedPreferences("panel", Context.MODE_PRIVATE).edit().putString("game_$pkg", config.toJson()).apply()
     }
 }
 

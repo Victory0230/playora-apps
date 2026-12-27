@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs the app on the build's virtual phone, opens every page and saves pictures and errors.
+# Installs the app on the build's virtual phone, uses it like a player and saves pictures and errors.
 O=/tmp/result
 P=al.overboost.x
 BT=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)
@@ -8,45 +8,55 @@ $BT/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out /tmp/t.apk $O/O
 adb install -r /tmp/t.apk > $O/test.log 2>&1
 adb logcat -c
 shot() { adb exec-out screencap -p > $O/$1.png; }
-adb shell am start -n $P/.MainActivity; sleep 9; shot 1-home
+page() { adb shell am start -S -n $P/.MainActivity --ei tab $1 >/dev/null; sleep 5; }
+tap() { # taps the n-th thing with this text
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1
+  XY=$(python3 - "$1" "${2:-0}" <<'PY'
+import re,sys
+s=open('/tmp/u.xml').read()
+m=[x for x in re.findall(r'text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s) if x[0]==sys.argv[1]]
+n=int(sys.argv[2])
+print((int(m[n][1])+int(m[n][3]))//2,(int(m[n][2])+int(m[n][4]))//2) if len(m)>n else print('')
+PY
+)
+  if [ -n "$XY" ]; then echo "tap $1: $XY" >> $O/test.log; adb shell input tap $XY; else echo "NOT FOUND: $1" >> $O/test.log; fi
+  sleep 2
+}
+state() { echo "$1: zen=$(adb shell settings get global zen_mode) $(adb shell dumpsys content | grep -m1 -i 'auto sync')" >> $O/test.log; }
+
+page 0; sleep 3; shot 01-home-empty
+( bash test/game.sh com.dts.freefireth "Free Fire" "#FF8A1F" game
+  bash test/game.sh org.example.racer "Night Racer" "#19C37D" game
+  bash test/game.sh com.example.pubgregional "PUBG Mobile Lite Test" "#E0B020" game
+  bash test/game.sh org.example.notes "Plain Notes" "#D83A6A" "" ) >> $O/test.log 2>&1
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell cmd notification allow_dnd $P
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-i=1
-for t in touch gpu performance profiles settings; do
-  adb shell am start -S -n $P/.MainActivity --ei tab $i; sleep 5; shot $((i+1))-$t
-  adb shell input swipe 540 1900 540 500 300; sleep 2; shot $((i+1))-$t-b
-  i=$((i+1))
-done
-adb shell am start -S -n $P/.MainActivity --ei tab 5; sleep 4
-adb shell uiautomator dump /sdcard/u.xml; adb pull /sdcard/u.xml $O/settings.xml
-XY=$(python3 - <<'PY'
-import re
-s=open('/tmp/result/settings.xml').read()
-m=re.search(r'text="Show panel now"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
-print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('540 1700')
-PY
-)
-adb shell input tap $XY; sleep 4; shot 7-panel
-adb shell input keyevent HOME; sleep 2
-adb shell input tap 160 170; sleep 2; shot 8-panel-open
-adb shell am force-stop $P
-state() { echo "$1: zen=$(adb shell settings get global zen_mode) sync=$(adb shell content query --uri content://none 2>/dev/null; adb shell dumpsys content | grep -m1 -i 'auto sync')" >> $O/test.log; }
-bash test/game.sh >> $O/test.log 2>&1 && adb install -r /tmp/g/ga.apk >> $O/test.log 2>&1
-state before
-adb shell am start -S -n $P/.MainActivity; sleep 6; shot 9-ready
-adb shell input tap 540 1830; sleep 1.5; shot 10-a; sleep 1; shot 10-b; sleep 1; shot 10-c
+page 0; sleep 3; shot 02-home
+page 6; shot 03-library
+adb shell input swipe 540 1900 540 600 300; sleep 2; shot 04-library-b
+page 6; tap "Add a game"; sleep 3; shot 05-add
+adb shell input tap 540 420; sleep 1; adb shell input text notes; sleep 2; shot 06-search
+adb shell input keyevent BACK; sleep 1
+tap "Add"; sleep 2; shot 07-added
+tap "Remove" 1; shot 08-remove; tap "Remove from library"; sleep 2; shot 09-removed
+page 4; shot 10-profiles
+tap "Battery saver"; shot 11-battery
+for k in 1 2 3; do adb shell input swipe 540 1700 540 500 300; sleep 1; done
+tap "Save"; sleep 1; shot 12-setups
+page 2; shot 13-gpu; adb shell input swipe 540 1700 540 700 300; sleep 2; shot 14-gpu-b
+page 5; shot 15-settings
+page 3; shot 16-performance
+page 1; shot 17-touch
+page 6; state before; tap "PLAY" 0; sleep 3; shot 18-playing
 sleep 4
-for k in 1 2 3; do adb shell input tap 2392 540; done; sleep 1; shot 11-edge-taps
-adb shell input tap 1500 700; sleep 1; shot 11-middle-tap
-adb shell dumpsys window windows | grep -A3 -E "Window #.*$P" | head -40 >> $O/test.log
-adb shell input tap 200 150; sleep 2; shot 12-session-panel
+for k in 1 2 3; do adb shell input tap 2392 540; done; adb shell input tap 1500 700; sleep 1; shot 19-taps
 state during
-adb shell am start -n $P/.MainActivity; sleep 5; shot 13-running
-adb shell input swipe 540 1900 540 500 300; sleep 2; shot 14-running-b
-adb shell dumpsys activity services $P | grep -c SessionService >> $O/test.log
-adb shell input tap 540 1990; sleep 3; shot 15-ended
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; shot 20-session
+adb shell input tap 540 2010; sleep 3; shot 21-ended
 state after
-adb shell dumpsys activity services $P | head -30 >> $O/test.log
+adb shell pm uninstall org.example.racer >> $O/test.log 2>&1
+adb shell am start -n $P/.MainActivity --ei tab 0 >/dev/null; sleep 3
+page 6; shot 22-after-uninstall
 adb logcat -d -s AndroidRuntime:E ActivityManager:W | grep -A40 -E "FATAL|$P" | tail -80 >> $O/test.log
 exit 0
