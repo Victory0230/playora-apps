@@ -1,0 +1,8 @@
+INSTRUMENTATION_STATUS: class=al.overboost.x.ControlsTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=19
+INSTRUMENTATION_STATUS: stream=
+al.overboost.x.ControlsTest:
+INSTRUMENTATION_STATUS: test=a1_numbersMatchTheSystem
+INSTRUMENTATION_STATUS_CODE: 1

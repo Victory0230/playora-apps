@@ -1,0 +1,41 @@
+PASS a1_numbersMatchTheSystem 
+PASS a2_heatWarningFollowsAndroid 
+PASS b1_everyModeIsSaved 
+PASS b2_everyProfileSwitchAndSlider 
+FAIL b3_savedSetups java.lang.AssertionError: Did not happen: setup is stored. On screen: [Custom, Your own mix, saved for this game, What a session changes, Changing anything here saves it as Custom. It all goes back when you end the session., Do Not Disturb, Silences notifications, Pause background sync, Mail and photo sync wait, Floating panel, Shows display rate, temperature and more over the game, Brightness, 80%, Display request, 60 Hz, Edge protection, Off, Saved setups, Keep several versions for Free Fire. A setup holds every setting and the look of the panel., Setup 1, 60 Hz, quiet, Use, Delete, , Home, Touch, Display, Performance, Profiles, Settings, 1:35]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+PASS c1_edgeProtection 
+PASS c2_displayRates 
+PASS d1_panelLook 
+PASS d2_everyShortcutLeavesTheApp 
+PASS d3_checkThisPhone 
+FAIL e1_sessionChangesAndRestores java.lang.AssertionError: Did not happen: sees “Background sync is paused”. On screen: [OverBoost X, Display rate, 60, Hz, CPU usage, –, RAM used, 49, %, Battery, 25, °C, GPU, Android Emulator OpenGL ES Translator (Google SwiftShader), Free Fire, Racer Test, All games, Ready to play., Cool, 100% battery, display up to 60 Hz., END SESSION, Puts your phone settings back, Home, Touch, Display, Performance, Profiles, Settings, 1.0 GB, 100%, 13:37, 1:37]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+FAIL e2_brightnessAndRateWorkWithoutThePanel java.lang.AssertionError: Did not happen: the display itself is dimmed. On screen: [com.dts.freefireth, taps: 0]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+FAIL e3_withoutPermissionNothingIsClaimed java.lang.AssertionError: Did not happen: sees “Needs permission”. On screen: [Profiles, Free Fire, Racer Test, All games, Free Fire, Performance, Up to 120 Hz, quiet, edges protected, Balanced, Up to 90 Hz, notifications quiet, Battery saver, 60 Hz, lower brightness, sync paused, Custom, Your own mix, saved for this game, What a session changes, Changing anything here saves it as Custom. It all goes back when you end the session., Do Not Disturb, Home, Touch, Display, Performance, Profiles, Settings, 1:38]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+PASS e4_permissionTakenDuringASession 
+PASS e5_settingsComeBackAfterTheAppWasKilled 
+FAIL f1_libraryFindsAddsRemovesAndLaunches java.lang.AssertionError: Did not happen: the search leaves one app. On screen: [Add a game, Search your apps, , Calendar, com.google.android.calendar, Add, Chrome, com.android.chrome, Add, Clock, com.google.android.deskclock, Add, Contacts, com.android.contacts, Add, Drive, com.google.android.apps.docs, Add, Files, com.android.documentsui, Add, Gmail, com.google.android.gm, Add, Google, com.google.android.googlequicksearchbox, Add, Google Play Movies & TV, com.google.android.videos, Add, Google Play Music, com.google.android.music, Add, Home, Touch, Display, Performance, Profiles, Settings, 1:38]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+PASS f2_separateProfiles 
+PASS g1_analyzerControls 
+PASS h1_inventory 
+d.music, Add, Home, Touch, Display, Performance, Profiles, Settings, 1:38]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+	at al.overboost.x.ControlsTest.until$default(ControlsTest.kt:56)
+	at al.overboost.x.ControlsTest.f1_libraryFindsAddsRemovesAndLaunches(ControlsTest.kt:365)
+
+FAILURES!!!
+Tests run: 19,  Failures: 5
+
+
+INSTRUMENTATION_CODE: -1
+

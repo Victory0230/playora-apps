@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="al.overboost.x.RateTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-27T13:09:01" hostname="runnervmee2he" time="0.066">
+  <properties/>
+  <testcase name="takesTheRateTheDisplayHas" classname="al.overboost.x.RateTest" time="0.055"/>
+  <testcase name="asksForTheBestWhenTheWishIsTooHigh" classname="al.overboost.x.RateTest" time="0.001"/>
+  <testcase name="takesTheLowestWhenAllAreHigher" classname="al.overboost.x.RateTest" time="0.0"/>
+  <testcase name="acceptsUnevenRates" classname="al.overboost.x.RateTest" time="0.0"/>
+  <testcase name="neverGoesOverTheWish" classname="al.overboost.x.RateTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
