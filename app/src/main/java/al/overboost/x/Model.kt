@@ -11,16 +11,16 @@ import org.json.JSONObject
 data class Game(val pkg: String, val label: String)
 
 enum class Mode(val label: String, val about: String) {
-    PERFORMANCE("Performance", "120 Hz request, quiet, edges protected"),
-    BALANCED("Balanced", "90 Hz request, notifications quiet"),
-    BATTERY("Battery saver", "60 Hz request, lower brightness"),
+    PERFORMANCE("Performance", "Up to 120 Hz, quiet, edges protected"),
+    BALANCED("Balanced", "Up to 90 Hz, notifications quiet"),
+    BATTERY("Battery saver", "60 Hz, lower brightness, sync paused"),
     CUSTOM("Custom", "Your own mix, saved for this game"),
 }
 
 enum class EdgeSize(val dp: Int, val label: String) { SMALL(12, "Small"), MEDIUM(22, "Medium"), BIG(34, "Big") }
 
 data class GameSettings(
-    // Applied for real while a session runs
+    // Every one of these does something while a session runs. Nothing is kept only as a note.
     val hud: Boolean = true,
     val frameRate: Int = 60,
     val brightness: Int = 0, // percent; 0 = leave it to the phone
@@ -28,55 +28,26 @@ data class GameSettings(
     val pauseSync: Boolean = false,
     val edgeGuard: Boolean = false,
     val edgeArea: Int = 0, // index in EdgeSize
-    // Notes only: no Android API lets an app change these in another game
-    val fpsTarget: Int = 60,
-    val res720: Boolean = false,
-    val aniso: Int = 1,
-    val texture: Int = 0,
-    val lod: Float = 0f,
-    val multithread: Boolean = true,
-    val gestureTracking: Boolean = true,
-    val sensitivity: Int = 1, // 0 low, 1 medium, 2 high
-    val stabilization: Boolean = true,
-    val smallGestures: Int = 1,
 ) {
     fun toJson(): String = JSONObject()
-        .put("hud", hud).put("frameRate", frameRate).put("fpsTarget", fpsTarget).put("brightness", brightness)
-        .put("dnd", dnd).put("pauseSync", pauseSync).put("res720", res720)
-        .put("aniso", aniso).put("texture", texture).put("lod", lod.toDouble())
-        .put("multithread", multithread).put("edgeGuard", edgeGuard).put("edgeArea", edgeArea)
-        .put("gestureTracking", gestureTracking).put("sensitivity", sensitivity)
-        .put("stabilization", stabilization).put("smallGestures", smallGestures).toString()
+        .put("hud", hud).put("frameRate", frameRate).put("brightness", brightness)
+        .put("dnd", dnd).put("pauseSync", pauseSync)
+        .put("edgeGuard", edgeGuard).put("edgeArea", edgeArea).toString()
 
     companion object {
-        val FRAME_RATES = listOf(30, 60, 90, 120)
         val BRIGHTNESS = listOf(0, 20, 40, 60, 80, 100)
-        val ANISO = listOf(1, 2, 4, 8, 16)
-        val LOD = (-4..4).map { it / 2f }
-        val TEXTURE = listOf("High speed", "Balanced", "High quality")
-        val LEVELS = listOf("Low", "Medium", "High")
 
         fun fromJson(text: String): GameSettings? = try {
             val j = JSONObject(text)
             val d = GameSettings()
             GameSettings(
                 hud = j.optBoolean("hud", d.hud),
-                frameRate = j.optInt("frameRate", d.frameRate).takeIf { it in FRAME_RATES } ?: d.frameRate,
-                fpsTarget = j.optInt("fpsTarget", j.optInt("frameRate", d.fpsTarget)).takeIf { it in FRAME_RATES } ?: d.fpsTarget,
+                frameRate = j.optInt("frameRate", d.frameRate).takeIf { it in 24..240 } ?: d.frameRate,
                 brightness = j.optInt("brightness", d.brightness).takeIf { it in BRIGHTNESS } ?: d.brightness,
                 dnd = j.optBoolean("dnd", d.dnd),
                 pauseSync = j.optBoolean("pauseSync", d.pauseSync),
                 edgeGuard = j.optBoolean("edgeGuard", d.edgeGuard),
                 edgeArea = j.optInt("edgeArea", d.edgeArea).coerceIn(0, 2),
-                res720 = j.optBoolean("res720", d.res720),
-                aniso = j.optInt("aniso", d.aniso).takeIf { it in ANISO } ?: d.aniso,
-                texture = j.optInt("texture", d.texture).coerceIn(0, 2),
-                lod = j.optDouble("lod", 0.0).toFloat().takeIf { it in LOD } ?: d.lod,
-                multithread = j.optBoolean("multithread", d.multithread),
-                gestureTracking = j.optBoolean("gestureTracking", d.gestureTracking),
-                sensitivity = j.optInt("sensitivity", d.sensitivity).coerceIn(0, 2),
-                stabilization = j.optBoolean("stabilization", d.stabilization),
-                smallGestures = j.optInt("smallGestures", d.smallGestures).coerceIn(0, 2),
             )
         } catch (e: JSONException) {
             null
@@ -108,11 +79,9 @@ class ProfileStore(context: Context) {
     }
 
     fun settings(game: Game): GameSettings = when (mode(game)) {
-        Mode.PERFORMANCE -> GameSettings(
-            frameRate = 120, fpsTarget = 120, dnd = true, pauseSync = true, edgeGuard = true, sensitivity = 2,
-        )
-        Mode.BALANCED -> GameSettings(frameRate = 90, fpsTarget = 90, dnd = true, aniso = 4, texture = 1)
-        Mode.BATTERY -> GameSettings(frameRate = 60, brightness = 40, pauseSync = true, res720 = true)
+        Mode.PERFORMANCE -> GameSettings(frameRate = 120, dnd = true, pauseSync = true, edgeGuard = true)
+        Mode.BALANCED -> GameSettings(frameRate = 90, dnd = true)
+        Mode.BATTERY -> GameSettings(frameRate = 60, brightness = 40, pauseSync = true)
         Mode.CUSTOM -> prefs.getString("custom_${game.pkg}", null)?.let(GameSettings::fromJson) ?: GameSettings()
     }
 
@@ -120,6 +89,8 @@ class ProfileStore(context: Context) {
         prefs.edit().putString("custom_${game.pkg}", s.toJson())
             .putString("mode_${game.pkg}", Mode.CUSTOM.name).apply()
     }
+
+    fun forget(game: Game) = prefs.edit().remove("custom_${game.pkg}").remove("mode_${game.pkg}").apply()
 }
 
 /** A setup the player saved by name: the game's settings and how its panel looks. */

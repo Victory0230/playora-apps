@@ -30,6 +30,9 @@ object PhoneSettings {
     fun appInfo(c: Context) =
         openOrSay(c, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
 
+    fun hasGameTurbo(c: Context): Boolean = c.packageManager.getLaunchIntentForPackage(SECURITY) != null ||
+        c.packageManager.resolveActivity(Intent("com.miui.gamebooster.action.ACCESS_MAINACTIVITY"), 0) != null
+
     /** Xiaomi's Game Turbo page is undocumented, so known ways are tried in turn. Android has no common page. */
     fun gameSettings(c: Context) {
         val pm = c.packageManager

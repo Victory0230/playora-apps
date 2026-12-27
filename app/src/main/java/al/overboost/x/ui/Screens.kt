@@ -1,6 +1,7 @@
 package al.overboost.x.ui
 
 import al.overboost.x.CpuReading
+import al.overboost.x.Grade
 import al.overboost.x.DeviceStats
 import al.overboost.x.EdgeSize
 import al.overboost.x.Fix
@@ -15,6 +16,9 @@ import al.overboost.x.SessionService
 import al.overboost.x.TempHistory
 import al.overboost.x.UiState
 import al.overboost.x.tips
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -40,6 +44,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +67,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 private fun Title(text: String, game: String? = null, open: () -> Unit = {}) =
@@ -72,14 +81,6 @@ private fun Title(text: String, game: String? = null, open: () -> Unit = {}) =
 
 private fun Modifier.bottomLine() = drawBehind {
     drawLine(Ink.Line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-}
-
-@Composable
-private fun Setting(name: String, content: @Composable () -> Unit) = Column(
-    Modifier.fillMaxWidth().bottomLine().padding(start = 4.dp, end = 4.dp, bottom = 14.dp), Arrangement.spacedBy(9.dp),
-) {
-    Txt(name, 17, weight = 600)
-    content()
 }
 
 // ---- Touch controls
@@ -110,62 +111,60 @@ fun TouchScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, analyzer: 
         }
         SwitchRow(
             "Edge touch protection",
-            if (ui.permissions.overlay) "Works during a session" else "Needs permission to show over apps",
-            s.edgeGuard, true, if (ui.permissions.overlay) Ink.Cyan else Ink.Amber,
+            if (ui.permissions.overlay) "Ignores touches on both edges while you play sideways" else "Needs permission to show over apps",
+            s.edgeGuard, if (ui.permissions.overlay) Ink.Cyan else Ink.Amber,
         ) { on ->
             vm.edit { it.copy(edgeGuard = on) }
             if (on && !ui.permissions.overlay) askOverlay()
         }
         Txt("Accidental touch area", 15, color = Ink.Soft)
-        Choices(EdgeSize.entries.map { it.label }, s.edgeArea, true) { i -> vm.edit { it.copy(edgeArea = i) } }
+        Choices(EdgeSize.entries.map { it.label }, s.edgeArea) { i -> vm.edit { it.copy(edgeArea = i) } }
         Txt("Start with Small. A bigger area can cover game buttons near the edge. Turn off the same option in Game Turbo.", 14, color = Ink.Dim)
     }
-    Heading("Your Game Turbo setup", "Only Xiaomi’s own system can change these. Save what you like here, then copy it into Game Turbo.")
-    Column(Modifier.bottomLine().padding(start = 4.dp, end = 4.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
-        SwitchRow("Gesture tracking", "Follows a moving finger closely", s.gestureTracking, false) { on -> vm.edit { it.copy(gestureTracking = on) } }
-        Txt("Touch sensitivity", 15, color = Ink.Soft)
-        Choices(GameSettings.LEVELS, s.sensitivity, false) { i -> vm.edit { it.copy(sensitivity = i) } }
-    }
-    Column(Modifier.bottomLine().padding(start = 4.dp, end = 4.dp, bottom = 14.dp), Arrangement.spacedBy(10.dp)) {
-        SwitchRow("Stabilization algorithm", "Reduces jitter in taps and swipes", s.stabilization, false) { on -> vm.edit { it.copy(stabilization = on) } }
-        Txt("Small gesture sensitivity", 15, color = Ink.Soft)
-        Choices(GameSettings.LEVELS, s.smallGestures, false) { i -> vm.edit { it.copy(smallGestures = i) } }
-    }
+    if (ui.gameTurbo) TurboCard(
+        "Xiaomi’s own touch controls",
+        "Touch sensitivity, gesture tracking and stabilization belong to Xiaomi’s system. No other app can change them, so OverBoost X has no switches for them.",
+        listOf("Open ${if (ui.hasGame) ui.game.label else "your game"} and swipe in the Game Turbo side panel.", "Tap Enhanced touch controls and set them there."),
+    )
+}
+
+/** Something only Xiaomi's system can do: says so, says where, and opens the page. */
+@Composable
+private fun TurboCard(title: String, about: String, steps: List<String>) {
+    val c = LocalContext.current
     Column(
         Modifier.fillMaxWidth().clip(Cut).background(Ink.Navy).border(1.dp, Ink.Edge, Cut).padding(16.dp), Arrangement.spacedBy(8.dp),
     ) {
-        listOf("Open ${if (ui.hasGame) ui.game.label else "your game"} and swipe in the Game Turbo side panel.", "Tap Enhanced touch controls.", "Set the values you saved here.")
-            .forEachIndexed { i, t ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Txt("${i + 1}.", 15, color = Ink.Lilac, weight = 600)
-                    Txt(t, 15, color = Color(0xFFD5DEF4))
-                }
+        Txt(title, 21, weight = 600, narrow = true)
+        Txt(about, 15, color = Ink.Soft)
+        steps.forEachIndexed { i, t ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Txt("${i + 1}.", 15, color = Ink.Lilac, weight = 600)
+                Txt(t, 15, color = Color(0xFFD5DEF4))
             }
+        }
         GhostButton("Open Game Turbo", Modifier.padding(top = 4.dp)) { PhoneSettings.gameSettings(c) }
     }
 }
 
-// ---- GPU settings
+// ---- Display and GPU
 
 @Composable
-fun GpuScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit) {
-    val s = ui.settings
-    val c = LocalContext.current
-    Title("GPU settings", ui.game.label, profiles)
+fun DisplayScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, askOverlay: () -> Unit) {
+    Title("Display and GPU", ui.game.label, profiles)
     Glass {
-        val asks = ui.hasRate && s.hud
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.Bottom) {
-            Txt("${s.frameRate}", 84, weight = 700, narrow = true, line = androidx.compose.ui.unit.TextUnit(80f, androidx.compose.ui.unit.TextUnitType.Sp))
+            Txt("${ui.rate}", 84, weight = 700, narrow = true, line = androidx.compose.ui.unit.TextUnit(80f, androidx.compose.ui.unit.TextUnitType.Sp))
             Column(Modifier.padding(bottom = 8.dp), horizontalAlignment = Alignment.End) {
-                Txt("Display rate", 18, weight = 600)
+                Txt("Display rate, Hz", 18, weight = 600)
                 Txt(
-                    when { !ui.hasRate -> "Saved only"; !ui.permissions.overlay -> "Needs permission"; !s.hud -> "Needs the panel"; else -> "Display request" },
-                    14, color = if (asks && ui.permissions.overlay) Ink.Cyan else if (ui.hasRate) Ink.Amber else Ink.Dim,
+                    if (ui.permissions.overlay) "Requested in a session" else "Needs permission",
+                    14, color = if (ui.permissions.overlay) Ink.Cyan else Ink.Amber,
                 )
             }
         }
-        // One line for every frame in a second.
-        val lines by animateFloatAsState(s.frameRate.toFloat(), label = "lines")
+        // One line for every refresh in a second.
+        val lines by animateFloatAsState(ui.rate.toFloat(), label = "lines")
         Canvas(Modifier.fillMaxWidth().height(24.dp)) {
             val n = lines.toInt().coerceAtLeast(2)
             for (i in 0 until n) {
@@ -173,45 +172,77 @@ fun GpuScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit) {
                 drawLine(Color(0xFF7FA8FF), Offset(x, 0f), Offset(x, size.height), 1.2.dp.toPx())
             }
         }
-        Choices(GameSettings.FRAME_RATES.map { "$it" }, GameSettings.FRAME_RATES.indexOf(s.frameRate), true) { i ->
-            vm.edit { it.copy(frameRate = GameSettings.FRAME_RATES[i]) }
-        }
+        Choices(ui.rates.map { "$it" }, ui.rates.indexOf(ui.rate)) { i -> vm.edit { it.copy(frameRate = ui.rates[i]) } }
         Txt(
-            if (ui.hasRate) "During a session, the display is asked for ${s.frameRate} Hz. The game still decides how many frames it draws."
-            else "This display has no ${s.frameRate} Hz mode, so nothing is requested. Your choice is saved.",
+            (if (ui.rates.size == 1) "This display has only one rate. " else "These are the rates this display really has. ") +
+                "The game still decides how many frames it draws, and no app can raise a limit inside a game.",
             14, color = Ink.Soft,
         )
+        if (!ui.permissions.overlay) GhostButton("Allow the display request", onClick = askOverlay)
+        RateTest(ui.rate)
     }
-    Heading("Saved preferences", "Android does not let one app change another game’s graphics. These are your notes for Game Turbo.")
-    Setting("FPS inside the game") {
-        Choices(GameSettings.FRAME_RATES.map { "$it" }, GameSettings.FRAME_RATES.indexOf(s.fpsTarget), false) { i ->
-            vm.edit { it.copy(fpsTarget = GameSettings.FRAME_RATES[i]) }
+    Heading("Your graphics chip")
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        val gone = if (ui.gpuRead) "Not available" else "Reading"
+        Fact("GPU", ui.gpu?.name ?: gone, ui.gpu == null)
+        Fact("Graphics API", ui.gpu?.api ?: gone, ui.gpu == null)
+        Fact("Anisotropic filtering", ui.gpu?.maxAniso?.takeIf { it > 0 }?.let { "Up to ${it}X" } ?: "Not reported", (ui.gpu?.maxAniso ?: 0) == 0)
+    }
+    if (ui.gameTurbo) TurboCard(
+        "Graphics of another game",
+        "Android lets no app change resolution, texture filtering or frame limits inside another game. OverBoost X has no switches that pretend to. Game Turbo is part of the system, so it can.",
+        listOf("Open Game Turbo and pick ${if (ui.hasGame) ui.game.label else "your game"}.", "Change its GPU settings there."),
+    ) else Txt(
+        "Android lets no app change resolution, texture filtering or frame limits inside another game, so there are no switches for them here.",
+        15, Modifier.padding(horizontal = 4.dp), color = Ink.Dim,
+    )
+}
+
+private fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
+
+/** Asks the display for the rate with this app's own window, draws as fast as it can and counts. */
+@Composable
+private fun RateTest(rate: Int) {
+    val window = LocalContext.current.activity()?.window ?: return
+    val c = LocalContext.current
+    var running by remember { mutableStateOf(false) }
+    var result by remember(rate) { mutableStateOf<String?>(null) }
+    var frame by remember { mutableLongStateOf(0L) }
+    val drawn = remember { intArrayOf(0) }
+    GhostButton(if (running) "Testing, 3 seconds" else "Test $rate Hz on this screen") { running = true }
+    if (running) {
+        Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+            drawn[0]++ // counts pictures that were really drawn
+            val x = size.width * ((frame / 1_000_000L) % 1000L) / 1000f
+            drawLine(Ink.Stroke, Offset(0f, center.y), Offset(x, center.y), 4.dp.toPx(), StrokeCap.Round)
         }
-        Txt("Pick the same value in the game’s own graphics settings, if it offers it.", 14, color = Ink.Dim)
-    }
-    Setting("Resolution") { Choices(listOf("720p", "Default"), if (s.res720) 0 else 1, false) { i -> vm.edit { it.copy(res720 = i == 0) } } }
-    Setting("Texture filtering") { Choices(GameSettings.TEXTURE, s.texture, false, narrow = true) { i -> vm.edit { it.copy(texture = i) } } }
-    Setting("Anisotropic filtering") {
-        Choices(GameSettings.ANISO.map { "${it}X" }, GameSettings.ANISO.indexOf(s.aniso), false) { i -> vm.edit { it.copy(aniso = GameSettings.ANISO[i]) } }
-        val max = ui.gpu?.maxAniso ?: 0
-        if (max > 0) Txt("Your GPU supports up to ${max}X.", 14, color = Ink.Dim)
-    }
-    Column(Modifier.bottomLine().padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
-        val text = (if (s.lod > 0) "+" else "") + s.lod
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Txt("Mipmap LOD bias", 17, weight = 600)
-            Txt(text, 17, color = Color(0xFFC9AEFF), weight = 600)
+        LaunchedEffect(Unit) {
+            fun ask(hz: Float) { window.attributes = window.attributes.apply { preferredRefreshRate = hz } }
+            try {
+                ask(DeviceStats.rateFor(c, rate))
+                var start = 0L
+                var seen = 0
+                val began = withFrameNanos { it }
+                while (true) {
+                    val now = withFrameNanos { it }
+                    frame = now
+                    // The first second lets the display switch.
+                    if (start == 0L && now - began > 1_000_000_000L) { start = now; seen = drawn[0] }
+                    if (start != 0L && now - start > 2_000_000_000L) {
+                        val fps = ((drawn[0] - seen) * 1e9 / (now - start)).roundToInt()
+                        val hz = DeviceStats.currentHz(c)
+                        result = "The display ran at $hz Hz and this app drew $fps frames a second." +
+                            if (abs(hz - rate) > 1) " The phone kept its own rate. Choose $rate Hz in its display settings." else ""
+                        break
+                    }
+                }
+            } finally {
+                ask(0f)
+                running = false
+            }
         }
-        NeonSlider("Mipmap LOD bias", GameSettings.LOD.indexOf(s.lod), GameSettings.LOD.size, text, false) { i -> vm.edit { it.copy(lod = GameSettings.LOD[i]) } }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Txt("Sharper, heavier", 14, color = Ink.Dim)
-            Txt("Softer, lighter", 14, color = Ink.Dim)
-        }
     }
-    Box(Modifier.padding(horizontal = 4.dp)) {
-        SwitchRow("Multithreaded rendering", "Usually faster when on", s.multithread, false) { on -> vm.edit { it.copy(multithread = on) } }
-    }
-    GhostButton("Open Game Turbo") { PhoneSettings.gameSettings(c) }
+    result?.let { Txt(it, 15, color = Ink.Ice, weight = 500) }
 }
 
 // ---- Performance
@@ -227,7 +258,7 @@ private fun TempChart(points: List<Pair<Long, Int>>) {
     val low = minOf(25, (points.minOfOrNull { it.second } ?: 300) / 10 - 2)
     val high = maxOf(44, (points.maxOfOrNull { it.second } ?: 300) / 10 + 2)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Txt("43°C, phone may slow down", 13, color = Color(0xFFFFC772))
+        Txt("43°C, too warm for long play", 13, color = Color(0xFFFFC772))
         Canvas(Modifier.fillMaxWidth().height(118.dp)) {
             fun y(tenths: Float) = size.height * (1f - (tenths / 10f - low) / (high - low))
             drawLine(
@@ -297,7 +328,7 @@ fun PerformanceScreen(ui: UiState) {
             Fact("Graphics API", ui.gpu?.api ?: "Not available", ui.gpu == null)
             Fact("Display now", "${s.hz} Hz")
             Fact("Display supports", s.supportedHz.joinToString(", ") + " Hz")
-            Fact("This screen draws", if (fps > 0) "$fps FPS" else "Counting")
+            Fact("Screen refresh, counted", if (fps > 0) "$fps Hz" else "Counting")
             Fact("Game FPS", "Hidden by Android", true)
             Fact("Battery", s.batteryPercent?.let { "$it%" + if (s.charging) ", charging" else "" } ?: "Not available")
             Fact("Free storage", "${DeviceStats.gbText(s.storageFree)} of ${DeviceStats.gbText(s.storageTotal)}")
@@ -355,26 +386,27 @@ fun ProfilesScreen(ui: UiState, vm: MainViewModel, library: () -> Unit, askOverl
     Heading("What a session changes", "Changing anything here saves it as Custom. It all goes back when you end the session.")
     Column(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp)) {
         SwitchRow(
-            "Do Not Disturb", if (ui.permissions.dnd) "Silences notifications" else "Needs permission", s.dnd, true,
+            "Do Not Disturb", if (ui.permissions.dnd) "Silences notifications" else "Needs permission", s.dnd,
             if (ui.permissions.dnd) Ink.Dim else Ink.Amber,
         ) { on -> vm.edit { it.copy(dnd = on) }; if (on && !ui.permissions.dnd) askDnd() }
-        SwitchRow("Pause background sync", "Mail and photo sync wait", s.pauseSync, true) { on -> vm.edit { it.copy(pauseSync = on) } }
+        SwitchRow("Pause background sync", "Mail and photo sync wait", s.pauseSync) { on -> vm.edit { it.copy(pauseSync = on) } }
         SwitchRow(
-            "Floating panel", if (ui.permissions.overlay) "Also carries the display request and brightness" else "Needs permission", s.hud, true,
+            "Floating panel", if (ui.permissions.overlay) "Shows display rate, temperature and more over the game" else "Needs permission", s.hud,
             if (ui.permissions.overlay) Ink.Dim else Ink.Amber,
         ) { on -> vm.edit { it.copy(hud = on) }; if (on && !ui.permissions.overlay) askOverlay() }
         val text = if (s.brightness == 0) "Phone’s own" else "${s.brightness}%"
         Column {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Txt("Brightness", 18, weight = 600)
-                Txt(if (s.brightness > 0 && !s.hud) "Needs the panel" else text, 16, color = if (s.brightness > 0 && !s.hud) Ink.Amber else Ink.Ice, weight = 600)
+                val blocked = s.brightness > 0 && !ui.permissions.overlay
+                Txt(if (blocked) "Needs permission" else text, 16, color = if (blocked) Ink.Amber else Ink.Ice, weight = 600)
             }
-            NeonSlider("Brightness", GameSettings.BRIGHTNESS.indexOf(s.brightness), GameSettings.BRIGHTNESS.size, text, true) { i ->
+            NeonSlider("Brightness", GameSettings.BRIGHTNESS.indexOf(s.brightness), GameSettings.BRIGHTNESS.size, text) { i ->
                 vm.edit { it.copy(brightness = GameSettings.BRIGHTNESS[i]) }
             }
         }
         Column {
-            Fact("Display request", if (ui.hasRate && s.hud) "${s.frameRate} Hz" else "None", !(ui.hasRate && s.hud))
+            Fact("Display request", if (ui.permissions.overlay) "${ui.rate} Hz" else "Needs permission", !ui.permissions.overlay)
             Fact("Edge protection", if (s.edgeGuard) EdgeSize.entries[s.edgeArea].label else "Off", !s.edgeGuard)
         }
     }
@@ -391,7 +423,11 @@ fun SavedSetups(ui: UiState, vm: MainViewModel) {
             Row(Modifier.fillMaxWidth().topLine().padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Txt(setup.name, 16, weight = 600, maxLines = 1)
-                    Txt("${setup.settings.frameRate} Hz request, ${setup.settings.fpsTarget} FPS wanted", 14, color = Ink.Dim, maxLines = 1)
+                    val v = setup.settings
+                    Txt(
+                        listOfNotNull("${v.frameRate} Hz", "quiet".takeIf { v.dnd }, "sync paused".takeIf { v.pauseSync }, "edges".takeIf { v.edgeGuard })
+                            .joinToString(", "), 14, color = Ink.Dim, maxLines = 1,
+                    )
                 }
                 Small("Use", Ink.Fill, Color.White) { vm.useSetup(setup) }
                 Small("Delete", Color(0x1A96B4FF), Color(0xFFFFB0A8)) { vm.deleteSetup(setup) }
@@ -411,7 +447,7 @@ fun SavedSetups(ui: UiState, vm: MainViewModel) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () -> Unit, askOverlay: () -> Unit, askNotifications: () -> Unit) {
+fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () -> Unit, askOverlay: () -> Unit, askNotifications: () -> Unit, check: () -> Unit) {
     val c = LocalContext.current
     val config by remember(ui.game.pkg) { PanelStore.config(c, ui.game.pkg) }.collectAsStateWithLifecycle()
     fun save(n: PanelConfig) = PanelStore.save(c, ui.game.pkg, n)
@@ -442,9 +478,9 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
         }
         Column {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt("Size", 15, color = Ink.Soft); Txt("${config.size}%", 15, weight = 600) }
-            NeonSlider("Size", ((config.size - 80) / 10).coerceIn(0, 4), 5, "${config.size}%", true) { save(config.copy(size = 80 + it * 10)) }
+            NeonSlider("Size", ((config.size - 80) / 10).coerceIn(0, 4), 5, "${config.size}%") { save(config.copy(size = 80 + it * 10)) }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt("Opacity", 15, color = Ink.Soft); Txt("${config.opacity}%", 15, weight = 600) }
-            NeonSlider("Opacity", (config.opacity - 40) / 10, 7, "${config.opacity}%", true) { save(config.copy(opacity = 40 + it * 10)) }
+            NeonSlider("Opacity", (config.opacity - 40) / 10, 7, "${config.opacity}%") { save(config.copy(opacity = 40 + it * 10)) }
         }
         when {
             session?.game != null -> Txt("The panel is part of the running session.", 14, color = Ink.Cyan)
@@ -452,16 +488,23 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
             else -> BeamButton("Show panel now", onClick = showPanel)
         }
     }
+    Column(
+        Modifier.fillMaxWidth().clip(Cut).background(Ink.Navy).border(1.dp, Ink.Edge, Cut).padding(16.dp), Arrangement.spacedBy(10.dp),
+    ) {
+        Txt("Does it work on this phone?", 21, weight = 600, narrow = true)
+        Txt("Tries every function for real, reads the result back and restores it.", 15, color = Ink.Soft)
+        GhostButton("Check this phone", onClick = check)
+    }
     Heading("Permissions")
     Column(Modifier.padding(horizontal = 4.dp)) {
-        Permission("Show over other apps", "Panel, edges and display request", ui.permissions.overlay, askOverlay) { PhoneSettings.overlay(c) }
+        Permission("Show over other apps", "Panel, edges, display rate and brightness", ui.permissions.overlay, askOverlay) { PhoneSettings.overlay(c) }
         Permission("Do Not Disturb", "Quiet while you play", ui.permissions.dnd, { PhoneSettings.dnd(c) }) { PhoneSettings.dnd(c) }
         Permission("Notifications", "End a session from anywhere", ui.permissions.notifications, askNotifications) { PhoneSettings.notifications(c) }
     }
     Heading("Phone settings")
     Column(Modifier.padding(horizontal = 4.dp)) {
-        listOf<Pair<String, () -> Unit>>(
-            "Game Turbo" to { PhoneSettings.gameSettings(c) }, "Display" to { PhoneSettings.display(c) },
+        listOfNotNull<Pair<String, () -> Unit>>(
+            if (ui.gameTurbo) "Game Turbo" to { PhoneSettings.gameSettings(c) } else null, "Display" to { PhoneSettings.display(c) },
             "Battery saver" to { PhoneSettings.batterySaver(c) },
         ).forEach { (name, open) ->
             Row(
@@ -469,7 +512,7 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
             ) { Txt(name, 16, weight = 500); Ico(Icon.OUT, size = 20.dp, color = Ink.Link) }
         }
     }
-    Txt("OverBoost X v6", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
+    Txt("OverBoost X v7", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
 }
 
 @Composable
@@ -482,4 +525,41 @@ private fun Permission(name: String, why: String, allowed: Boolean, ask: () -> U
             .press(if (allowed) "Change" else "Allow", if (allowed) manage else ask),
         Alignment.Center,
     ) { Txt(if (allowed) "Allowed" else "Allow", 15, color = if (allowed) Ink.Cyan else Color.White, weight = 600) }
+}
+
+// ---- Check this phone
+
+@Composable
+fun CheckScreen(ui: UiState, busy: Boolean, run: () -> Unit, back: () -> Unit) {
+    BackTitle("Check this phone", back)
+    Txt(
+        "Each line is tried now. Do Not Disturb and background sync switch for a moment and go back.",
+        15, Modifier.padding(horizontal = 4.dp), color = Ink.Dim,
+    )
+    when {
+        busy -> Txt("End the session or hide the panel first, so the check does not disturb it.", 15, Modifier.padding(horizontal = 4.dp), color = Ink.Amber)
+        ui.checking -> Txt("Checking", 18, Modifier.padding(horizontal = 4.dp, vertical = 12.dp), color = Ink.Link, weight = 600)
+        else -> BeamButton(if (ui.checks.isEmpty()) "Start the check" else "Check again", onClick = run)
+    }
+    if (ui.checks.isNotEmpty()) Glass(gap = 0.dp) {
+        ui.checks.forEach { line ->
+            Column(Modifier.fillMaxWidth().topLine().padding(vertical = 10.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    Txt(line.name, 16, Modifier.weight(1f), weight = 600)
+                    Txt(
+                        line.grade.label, 15, weight = 600,
+                        color = when (line.grade) { Grade.WORKS -> Ink.Cyan; Grade.NONE -> Ink.Dim; Grade.ASK -> Ink.Amber; Grade.FAILS -> Color(0xFFFF8A8A) },
+                    )
+                }
+                Txt(line.text, 14, color = Ink.Soft)
+            }
+        }
+    }
+    if (ui.checks.isNotEmpty() && !ui.checking) {
+        val bad = ui.checks.count { it.grade == Grade.FAILS }
+        Txt(
+            (if (bad == 0) "Nothing failed. " else "$bad failed. ") + "Edge protection and brightness cannot be read back by an app, so try those two in a game.",
+            15, Modifier.padding(horizontal = 4.dp), color = Ink.Soft,
+        )
+    }
 }

@@ -15,7 +15,6 @@ import android.os.StatFs
 import android.view.Display
 import java.io.File
 import java.io.IOException
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 sealed interface CpuReading {
@@ -117,13 +116,14 @@ fun Snapshot.tips(): List<Tip> = buildList {
 /** Short verdict for the home screen: is it fine, a headline and a reason. */
 fun Snapshot.verdict(): Triple<Boolean, String, String> {
     val t = tempTenths ?: 0
+    val cool = if (tempTenths != null) "Cool, " else ""
     return when {
         t >= 430 || thermal >= 3 -> Triple(false, "Too hot.", "Let the phone cool before you play.")
         batteryPercent != null && batteryPercent <= 20 && !charging ->
             Triple(false, "Battery is low.", "$batteryPercent% left.")
         powerSave -> Triple(false, "Battery saver is on.", "It can hold the phone back.")
         t >= 400 -> Triple(false, "Getting warm.", "Keep an eye on the temperature.")
-        else -> Triple(true, "Ready to play.", "Cool, ${batteryPercent?.let { "$it% battery, " }.orEmpty()}up to ${supportedHz.lastOrNull() ?: hz} Hz.")
+        else -> Triple(true, "Ready to play.", "$cool${batteryPercent?.let { "$it% battery, " }.orEmpty()}display up to ${supportedHz.lastOrNull() ?: hz} Hz.".replaceFirstChar { it.uppercase() })
     }
 }
 
@@ -151,9 +151,10 @@ object DeviceStats {
     fun supportedHz(c: Context): List<Int> =
         display(c)?.supportedModes?.map { it.refreshRate.roundToInt() }?.distinct()?.sorted().orEmpty()
 
-    /** The exact rate of the display mode that matches [fps], or null when the display has none. */
-    fun modeFor(c: Context, fps: Int): Float? =
-        display(c)?.supportedModes?.map { it.refreshRate }?.firstOrNull { abs(it - fps) < 1.5f }
+    /** The exact rate this display has that comes closest to [want] without going over it. */
+    fun rateFor(c: Context, want: Int): Float = pickRate(display(c)?.supportedModes?.map { it.refreshRate }.orEmpty(), want)
+
+    fun pickRate(rates: List<Float>, want: Int): Float = rates.filter { it < want + 1.5f }.maxOrNull() ?: rates.minOrNull() ?: 0f
 
     fun read(c: Context, cpu: CpuReader): Snapshot {
         val mem = ram(c)

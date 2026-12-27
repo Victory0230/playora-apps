@@ -134,10 +134,10 @@ fun AnalyzerScreen(back: () -> Unit) {
     Glass {
         Column {
             Txt("Your Free Fire settings now", 21, weight = 600, narrow = true)
-            Txt("Copy them from Free Fire, Settings, Sensitivity.", 14, color = Ink.Dim)
+            Txt("Training values. Copy them from Free Fire, Settings, Sensitivity. They change this simulator, not the game.", 14, color = Ink.Dim)
         }
         Txt("Highest value in your game", 15, color = Ink.Soft)
-        Choices(listOf("100", "200"), if (p.scale == 100) 0 else 1, true) { DragStore.rescale(c, if (it == 0) 100 else 200) }
+        Choices(listOf("100", "200"), if (p.scale == 100) 0 else 1) { DragStore.rescale(c, if (it == 0) 100 else 200) }
         Sight.entries.forEach { s -> Value(s, p.values.getValue(s), p.scale) { v -> DragStore.edit(c) { it.copy(values = it.values + (s to v)) } } }
     }
 
@@ -147,9 +147,9 @@ fun AnalyzerScreen(back: () -> Unit) {
                 Txt("Simulator speed", 21, weight = 600, narrow = true)
                 Txt("${p.speed}%", 17, weight = 600)
             }
-            Txt("Garena does not publish how far a drag turns the view. Set this once so the range turns as fast as your game.", 14, color = Ink.Dim)
+            Txt("Training preference. Garena does not publish how far a drag turns the view. Set this once so the range turns as fast as your game.", 14, color = Ink.Dim)
         }
-        NeonSlider("Simulator speed", (p.speed - 50) / 10, 16, "${p.speed}%", true) { i -> DragStore.edit(c) { it.copy(speed = 50 + i * 10) } }
+        NeonSlider("Simulator speed", (p.speed - 50) / 10, 16, "${p.speed}%") { i -> DragStore.edit(c) { it.copy(speed = 50 + i * 10) } }
         GhostButton("Try the speed") { train(c, listOf(sights.firstOrNull() ?: Sight.GENERAL), true) }
     }
 
@@ -200,7 +200,7 @@ private fun Value(s: Sight, v: Int, scale: Int, set: (Int) -> Unit) = Column {
         Step("+", "${s.label} up") { set((v + 1).coerceAtMost(scale)) }
     }
     // Every fifth value on the slider, single steps on the buttons.
-    NeonSlider(s.label, (v / 5f).roundToInt(), scale / 5 + 1, "$v", true, marks = false) { set((it * 5).coerceIn(1, scale)) }
+    NeonSlider(s.label, (v / 5f).roundToInt(), scale / 5 + 1, "$v", marks = false) { set((it * 5).coerceIn(1, scale)) }
 }
 
 @Composable

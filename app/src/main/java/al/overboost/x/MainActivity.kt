@@ -2,8 +2,9 @@ package al.overboost.x
 
 import al.overboost.x.ui.AnalyzerScreen
 import al.overboost.x.ui.BeamButton
+import al.overboost.x.ui.CheckScreen
 import al.overboost.x.ui.GhostButton
-import al.overboost.x.ui.GpuScreen
+import al.overboost.x.ui.DisplayScreen
 import al.overboost.x.ui.HomeScreen
 import al.overboost.x.ui.LibraryScreen
 import al.overboost.x.ui.StartButton
@@ -71,12 +72,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private enum class Tab(val label: String, val icon: String, val glow: Offset) {
     HOME("Home", Icon.HOME, Offset(0.15f, 0.16f)),
     TOUCH("Touch", Icon.TOUCH, Offset(0.9f, 0.1f)),
-    GPU("GPU", Icon.GPU, Offset(0.1f, 0.08f)),
+    DISPLAY("Display", Icon.GPU, Offset(0.1f, 0.08f)),
     PERFORMANCE("Performance", Icon.PULSE, Offset(0.5f, 0.14f)),
     PROFILES("Profiles", Icon.SLIDERS, Offset(1f, 0.2f)),
     SETTINGS("Settings", Icon.GEAR, Offset(0f, 0.16f)),
@@ -86,6 +88,9 @@ private enum class Tab(val label: String, val icon: String, val glow: Offset) {
 
     /** Opened from the Touch page. */
     ANALYZER("Analyzer", Icon.AIM, Offset(0.2f, 0.1f)),
+
+    /** Opened from Settings. */
+    CHECK("Check", Icon.SHIELD, Offset(0.8f, 0.1f)),
 }
 
 /** A question about a permission, asked before the phone's own page opens. */
@@ -114,9 +119,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // If the phone killed the session in the background, undo its changes now.
-        if (SessionService.state.value == null && SystemTweaks.pendingRestore(this)) {
-            SystemTweaks.restore(this)
-            say("Your phone settings are back")
+        if (SessionService.state.value == null && !vm.ui.value.checking && SystemTweaks.pendingRestore(this)) {
+            val restored = SystemTweaks.restore(this)
+            lifecycleScope.launch {
+                delay(1000)
+                val left = restored?.missing(this@MainActivity).orEmpty()
+                say(if (left.isEmpty()) "Your phone settings are back" else "Please set back by hand: ${left.joinToString()}")
+            }
         }
         vm.refresh()
         vm.scan()
@@ -154,12 +163,12 @@ class MainActivity : ComponentActivity() {
         val session by SessionService.state.collectAsStateWithLifecycle()
         var tab by rememberSaveable { mutableStateOf(first) }
         var ask by remember { mutableStateOf<Ask?>(null) }
-        BackHandler(tab != Tab.HOME) { tab = if (tab == Tab.ANALYZER) Tab.TOUCH else Tab.HOME }
+        BackHandler(tab != Tab.HOME) { tab = when (tab) { Tab.ANALYZER -> Tab.TOUCH; Tab.CHECK -> Tab.SETTINGS; else -> Tab.HOME } }
 
         fun askOverlay(skipLabel: String = "Not now", skip: () -> Unit = {}) {
             ask = Ask(
                 "Allow the floating panel",
-                "Find OverBoost X on the next page and let it show over other apps. If the switch is grey, open the app’s info page, tap the three dots, then Allow restricted settings.",
+                "The panel, edge protection, display rate and brightness need it. Find OverBoost X on the next page and let it show over other apps. If the switch is grey, open the app’s info page, tap the three dots, then Allow restricted settings.",
                 { PhoneSettings.overlay(this) }, skipLabel, skip,
             )
         }
@@ -172,7 +181,7 @@ class MainActivity : ComponentActivity() {
         fun start(game: Game) {
             vm.pickGame(game)
             val s = vm.ui.value.settings
-            if ((s.hud || s.edgeGuard) && !ui.permissions.overlay) askOverlay("Play without it") { play(game) } else play(game)
+            if (!ui.permissions.overlay) askOverlay("Play without them") { play(game) } else play(game)
         }
         val playing = session?.game != null
 
@@ -199,7 +208,8 @@ class MainActivity : ComponentActivity() {
                             Tab.GAMES -> LibraryScreen(ui, vm, ::start, { tab = Tab.HOME }) { vm.pickGame(it); tab = Tab.PROFILES }
                             Tab.TOUCH -> TouchScreen(ui, vm, { tab = Tab.PROFILES }, { tab = Tab.ANALYZER }) { askOverlay() }
                             Tab.ANALYZER -> AnalyzerScreen { tab = Tab.TOUCH }
-                            Tab.GPU -> GpuScreen(ui, vm) { tab = Tab.PROFILES }
+                            Tab.DISPLAY -> DisplayScreen(ui, vm, { tab = Tab.PROFILES }) { askOverlay() }
+                            Tab.CHECK -> CheckScreen(ui, session != null, vm::check) { tab = Tab.SETTINGS }
                             Tab.PERFORMANCE -> PerformanceScreen(ui)
                             Tab.PROFILES -> ProfilesScreen(ui, vm, { tab = Tab.GAMES }, { askOverlay() }, ::askDnd)
                             Tab.SETTINGS -> SettingsScreen(
@@ -210,6 +220,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 askOverlay = { askOverlay() },
                                 askNotifications = { withNotifications {} },
+                                check = { tab = Tab.CHECK },
                             )
                         }
                     }
@@ -244,8 +255,8 @@ class MainActivity : ComponentActivity() {
         }.navigationBarsPadding(), Alignment.Center,
     ) {
         Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(72.dp).padding(horizontal = 4.dp)) {
-            Tab.entries.filter { it != Tab.GAMES && it != Tab.ANALYZER }.forEach { t ->
-                val on = t == tab || (t == Tab.HOME && tab == Tab.GAMES) || (t == Tab.TOUCH && tab == Tab.ANALYZER)
+            Tab.entries.filter { it != Tab.GAMES && it != Tab.ANALYZER && it != Tab.CHECK }.forEach { t ->
+                val on = t == tab || (t == Tab.HOME && tab == Tab.GAMES) || (t == Tab.TOUCH && tab == Tab.ANALYZER) || (t == Tab.SETTINGS && tab == Tab.CHECK)
                 val ink by animateColorAsState(if (on) Ink.Ice else Color(0xFF93A1C4), label = "ink")
                 val bar by animateDpAsState(if (on) 34.dp else 0.dp, label = "bar")
                 Box(Modifier.weight(1f).fillMaxSize().selectable(on, role = Role.Tab) { pick(t) }, Alignment.Center) {

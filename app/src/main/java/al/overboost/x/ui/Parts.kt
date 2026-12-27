@@ -37,12 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -151,19 +148,9 @@ fun Modifier.springPress(source: MutableInteractionSource): Modifier {
     return graphicsLayer { scaleX = s; scaleY = s }
 }
 
-private fun Modifier.dashed(color: Color, radius: Dp) = drawBehind {
-    drawRoundRect(
-        color, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))),
-        topLeft = Offset(1.dp.toPx(), 1.dp.toPx()), size = Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
-        cornerRadius = CornerRadius(radius.toPx()),
-    )
-}
-
-/** [real] switches change the phone. The dashed kind only keeps a note. */
 @Composable
-fun SwitchRow(name: String, about: String, on: Boolean, real: Boolean, aboutColor: Color = Ink.Dim, change: (Boolean) -> Unit) {
+fun SwitchRow(name: String, about: String, on: Boolean, aboutColor: Color = Ink.Dim, change: (Boolean) -> Unit) {
     val x by animateDpAsState(if (on) 32.dp else 4.dp, spring(stiffness = Spring.StiffnessMediumLow), label = "knob")
-    val tone = if (on) Ink.Lilac else Color(0xFF7F8DB0)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(on, role = Role.Switch, onValueChange = change),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
@@ -173,46 +160,35 @@ fun SwitchRow(name: String, about: String, on: Boolean, real: Boolean, aboutColo
             Txt(about, 14, color = aboutColor)
         }
         Box(
-            Modifier.size(60.dp, 32.dp).then(
-                if (!real) Modifier.dashed(tone, 16.dp)
-                else Modifier.clip(CircleShape).background(if (on) Brush.horizontalGradient(listOf(Ink.Blue, Ink.Violet)) else Brush.horizontalGradient(listOf(Color(0xFF2A3553), Color(0xFF2A3553)))),
-            ),
+            Modifier.size(60.dp, 32.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(if (on) listOf(Ink.Blue, Ink.Violet) else listOf(Color(0xFF2A3553), Color(0xFF2A3553)))),
         ) {
-            Box(Modifier.offset(x, 4.dp).size(24.dp).clip(CircleShape).background(if (real) Color.White else tone))
+            Box(Modifier.offset(x, 4.dp).size(24.dp).clip(CircleShape).background(Color.White))
         }
     }
 }
 
 @Composable
-private fun RowScope.Choice(text: String, on: Boolean, real: Boolean, narrow: Boolean, pick: () -> Unit) {
-    val fill by animateColorAsState(
-        if (!on) Color.Transparent else if (real) Ink.Fill else Color(0x3D8B5CFF), label = "fill",
-    )
-    val radius = if (real) 12.dp else 14.dp
+private fun RowScope.Choice(text: String, on: Boolean, pick: () -> Unit) {
+    val fill by animateColorAsState(if (on) Ink.Fill else Color.Transparent, label = "fill")
     Box(
-        Modifier.weight(1f).height(46.dp)
-            .then(if (real) Modifier else Modifier.dashed(if (on) Ink.Lilac else Color(0x4DAAC3FF), radius))
-            .clip(RoundedCornerShape(radius)).background(fill)
+        Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(12.dp)).background(fill)
             .selectable(on, role = Role.RadioButton, onClick = pick),
         Alignment.Center,
-    ) { Txt(text, 15, color = if (on) Color.White else Color(0xFFB4C0DD), weight = 600, narrow = narrow, align = TextAlign.Center, maxLines = 1) }
+    ) { Txt(text, 15, color = if (on) Color.White else Color(0xFFB4C0DD), weight = 600, align = TextAlign.Center, maxLines = 1) }
 }
 
 @Composable
-fun Choices(options: List<String>, picked: Int, real: Boolean, narrow: Boolean = false, pick: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().then(
-        if (real) Modifier.clip(RoundedCornerShape(16.dp)).background(Ink.Well).padding(4.dp) else Modifier,
-    ),
-    Arrangement.spacedBy(if (real) 4.dp else 8.dp),
-) { options.forEachIndexed { i, o -> Choice(o, i == picked, real, narrow) { pick(i) } } }
+fun Choices(options: List<String>, picked: Int, pick: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Ink.Well).padding(4.dp), Arrangement.spacedBy(4.dp),
+) { options.forEachIndexed { i, o -> Choice(o, i == picked) { pick(i) } } }
 
 /** Stepped slider. [steps] is how many positions there are. */
 @Composable
-fun NeonSlider(label: String, value: Int, steps: Int, text: String, real: Boolean, marks: Boolean = true, change: (Int) -> Unit) {
+fun NeonSlider(label: String, value: Int, steps: Int, text: String, marks: Boolean = true, change: (Int) -> Unit) {
     val now by rememberUpdatedState(value)
     val send by rememberUpdatedState(change)
     val at by animateFloatAsState(value / (steps - 1f), spring(stiffness = Spring.StiffnessMedium), label = "slide")
-    val tone = if (real) Ink.Stroke else Brush.horizontalGradient(listOf(Ink.Violet, Ink.Lilac))
     fun pick(x: Float, width: Int, pad: Float) {
         val i = ((x - pad) / (width - 2 * pad) * (steps - 1)).roundToInt().coerceIn(0, steps - 1)
         if (i != now) send(i)
@@ -232,12 +208,12 @@ fun NeonSlider(label: String, value: Int, steps: Int, text: String, real: Boolea
         val y = center.y
         val x = pad + (size.width - 2 * pad) * at
         drawLine(Color(0xFF1D2846), Offset(pad, y), Offset(size.width - pad, y), 6.dp.toPx(), StrokeCap.Round)
-        if (x > pad) drawLine(tone, Offset(pad, y), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
+        if (x > pad) drawLine(Ink.Stroke, Offset(pad, y), Offset(x, y), 6.dp.toPx(), StrokeCap.Round)
         if (marks) repeat(steps) { i ->
             val tx = pad + (size.width - 2 * pad) * i / (steps - 1)
             drawCircle(if (tx <= x) Color(0x99FFFFFF) else Color(0xFF6A779B), 1.5.dp.toPx(), Offset(tx, y))
         }
-        drawCircle(if (real) Color(0x406E8BFF) else Color(0x409A63FF), 18.dp.toPx(), Offset(x, y))
+        drawCircle(Color(0x406E8BFF), 18.dp.toPx(), Offset(x, y))
         drawCircle(Color.White, 10.dp.toPx(), Offset(x, y))
     }
 }

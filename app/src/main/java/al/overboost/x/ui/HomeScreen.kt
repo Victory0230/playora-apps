@@ -3,6 +3,7 @@ package al.overboost.x.ui
 import al.overboost.x.CpuReading
 import al.overboost.x.Game
 import al.overboost.x.SessionService
+import al.overboost.x.State
 import al.overboost.x.UiState
 import al.overboost.x.verdict
 import androidx.compose.animation.AnimatedVisibility
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** Frames this app really draws each second. It says nothing about the game, and every label says so. */
+/** How often the display really refreshes for this app, counted from its own signal. It is not a frame rate of any game. */
 @Composable
 fun rememberFps(): Pair<Int, List<Int>> {
     var fps by remember { mutableIntStateOf(0) }
@@ -105,7 +107,7 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, pick: (Game) -> Un
     }
     Glass(padding = 0.dp, gap = 0.dp) {
         Row {
-            Reading("FPS, this screen", if (fps > 0) "$fps" else "–", "", fpsTrend, Color(0xFF5CC8FF), Modifier.weight(1f).cell(true), 130)
+            Reading("Screen refresh", if (fps > 0) "$fps" else "–", "Hz", fpsTrend, Color(0xFF5CC8FF), Modifier.weight(1f).cell(true), 130)
             Reading(
                 if (s?.cpu is CpuReading.Clock) "CPU clock" else "CPU usage", s?.cpuPercent?.toString() ?: "–",
                 if (s?.cpuPercent != null) "%" else "", ui.cpuTrend, Color(0xFFB58CFF), Modifier.weight(1f).cell(false),
@@ -138,7 +140,7 @@ fun HomeScreen(ui: UiState, session: SessionService.Session?, pick: (Game) -> Un
             Txt("Session running", 18, weight = 600)
             session?.report?.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Txt(if (line.ok) "On" else "Off", 14, color = if (line.ok) Ink.Cyan else Ink.Amber, weight = 600)
+                    Txt(line.state.label, 14, Modifier.width(42.dp), color = when (line.state) { State.ON -> Ink.Cyan; State.ASKED -> Ink.Link; State.OFF -> Ink.Amber }, weight = 600)
                     Txt(line.text, 14, color = Ink.Soft)
                 }
             }

@@ -27,6 +27,7 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
@@ -72,8 +73,6 @@ class SessionService : Service() {
         private const val END = "end"
         private const val PANEL = "panel"
         private const val SHOW = "show"
-        private const val SHOWING = "Floating panel is showing"
-        private const val CLOSED = "Floating panel is closed. Show it again from the notification."
         const val PANEL_WIDTH = 312
         private const val PANEL_HEIGHT = 250
         private const val MIN_SIZE = PanelConfig.MIN
@@ -119,6 +118,7 @@ class SessionService : Service() {
     private val tick = object : Runnable {
         override fun run() {
             measure()
+            tell()
             handler.postDelayed(this, 2000)
         }
     }
@@ -148,9 +148,8 @@ class SessionService : Service() {
                 stopSelf()
             } else if (root == null) {
                 dropCarrier()
-                if (attach()) current.value = session.copy(
-                    report = session.report.map { if (it.text == CLOSED) ReportLine(SHOWING, true) else it },
-                ) else carry()
+                if (!attach()) carry()
+                tell()
                 notifyAgain()
             }
             return START_NOT_STICKY
@@ -161,7 +160,8 @@ class SessionService : Service() {
         look = PanelStore.config(this, lookPkg)
         if (intent?.action == PANEL) {
             begin(GameSettings(), game)
-            if (showPanel(requestHz = false).first().ok) current.value = Session(null, emptyList()) else stopSelf()
+            prepare(request = false)
+            if (attach()) current.value = Session(null, emptyList()) else stopSelf()
             return START_NOT_STICKY
         }
         if (intent?.action == END || game == null) {
@@ -169,12 +169,53 @@ class SessionService : Service() {
             return START_NOT_STICKY
         }
         begin(ProfileStore(this).settings(game), game)
-        val report = SystemTweaks.apply(this, settings).toMutableList()
+        SystemTweaks.apply(this, settings)
         // The strips go first, so the panel stays on top of them.
-        if (settings.edgeGuard) report += guardEdges()
-        if (settings.hud) report += showPanel(requestHz = true)
-        current.value = Session(game, report.ifEmpty { listOf(ReportLine("This profile changes nothing", true)) })
+        if (settings.edgeGuard) guardEdges()
+        prepare(request = true)
+        // Without the panel, an empty window still carries the display request and the brightness.
+        if (!settings.hud || !attach()) carry()
+        current.value = Session(game, report())
+        handler.postDelayed({ tell() }, 700)
         return START_NOT_STICKY
+    }
+
+    /** What is true right now. It is asked again every two seconds, so a change made elsewhere shows up too. */
+    private fun report(): List<ReportLine> = buildList {
+        val allowed = Settings.canDrawOverlays(this@SessionService)
+        val refused = if (allowed) "the phone refused" else "not allowed yet"
+        addAll(SystemTweaks.lines(this@SessionService, settings))
+        if (settings.edgeGuard) add(
+            if (strips.isNotEmpty() && strips.all { it.isAttachedToWindow }) {
+                ReportLine("Edge protection is on when the phone is sideways: ${EdgeSize.entries[settings.edgeArea].label}", State.ON)
+            } else ReportLine("Edge protection is off: $refused", State.OFF),
+        )
+        if (settings.hud || root != null) add(
+            when {
+                root?.isAttachedToWindow == true -> ReportLine("Floating panel is showing", State.ON)
+                carrier != null && allowed -> ReportLine("Floating panel is closed. Show it again from the notification.", State.OFF)
+                else -> ReportLine("Floating panel not shown: $refused", State.OFF)
+            },
+        )
+        val held = root ?: carrier
+        val want = lp.preferredRefreshRate.roundToInt()
+        val now = DeviceStats.currentHz(this@SessionService)
+        add(
+            when {
+                held == null -> ReportLine("Display request not made: $refused", State.OFF)
+                abs(now - want) <= 1 -> ReportLine("Display runs at $now Hz", State.ON)
+                else -> ReportLine("Asked for $want Hz, the display runs at $now Hz", State.ASKED)
+            },
+        )
+        if (settings.brightness > 0) add(
+            if (held == null) ReportLine("Brightness unchanged: $refused", State.OFF)
+            else ReportLine("Asked for ${settings.brightness}% brightness. Android does not report the result.", State.ASKED),
+        )
+    }
+
+    private fun tell() {
+        val s = current.value ?: return
+        if (s.game != null) current.value = s.copy(report = report())
     }
 
     /** Ends a running session cleanly, then starts counting for the new one. */
@@ -201,8 +242,16 @@ class SessionService : Service() {
         detach()
         dropCarrier()
         clearStrips()
-        SystemTweaks.restore(this)
+        val restored = SystemTweaks.restore(this)
         current.value = null
+        if (restored != null) {
+            // Only a problem is announced, and only after the phone had time to answer.
+            val c = applicationContext
+            Handler(Looper.getMainLooper()).postDelayed({
+                val left = if (current.value == null) restored.missing(c) else emptyList()
+                if (left.isNotEmpty()) Toast.makeText(c, "Please set back by hand: ${left.joinToString()}", Toast.LENGTH_LONG).show()
+            }, 1200)
+        }
     }
 
     private fun notification(): Notification {
@@ -233,9 +282,8 @@ class SessionService : Service() {
 
     // ---- Floating panel
 
-    private fun showPanel(requestHz: Boolean): List<ReportLine> {
-        if (!Settings.canDrawOverlays(this)) return listOf(ReportLine("Floating panel not shown: not allowed yet", false))
-        val lines = mutableListOf(ReportLine(SHOWING, true))
+    /** Sets up the window that shows the panel and, in a session, carries the wishes of the profile. */
+    private fun prepare(request: Boolean) {
         lp = LayoutParams(
             LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_APPLICATION_OVERLAY,
             LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_SPLIT_TOUCH or
@@ -246,21 +294,12 @@ class SessionService : Service() {
             gravity = Gravity.TOP or Gravity.LEFT
             title = "OverBoostPanel"
         }
-        if (requestHz) {
-            val hz = DeviceStats.modeFor(this, settings.frameRate)
-            if (hz != null) lp.preferredRefreshRate = hz
-            lines += if (hz != null) ReportLine("Asked the display for ${settings.frameRate} Hz", true)
-            else ReportLine("This display has no ${settings.frameRate} Hz mode", false)
-        }
-        if (settings.brightness > 0) {
-            lp.screenBrightness = settings.brightness / 100f
-            lines += ReportLine("Brightness held at ${settings.brightness}%", true)
-        }
-        if (!attach()) return listOf(ReportLine("Floating panel not shown: the phone refused", false))
-        return lines
+        if (request) lp.preferredRefreshRate = DeviceStats.rateFor(this, settings.frameRate)
+        if (settings.brightness > 0) lp.screenBrightness = settings.brightness / 100f
     }
 
     private fun attach(): Boolean {
+        if (!Settings.canDrawOverlays(this)) return false
         val life = OverlayOwner()
         val layer = DragLayer(this).apply {
             setViewTreeLifecycleOwner(life)
@@ -281,8 +320,21 @@ class SessionService : Service() {
         return true
     }
 
+    /** The phone removes windows itself when the permission is taken away during a session. */
+    private fun drop(v: View) = try {
+        wm.removeViewImmediate(v)
+    } catch (e: IllegalArgumentException) {
+        Unit
+    }
+
+    private fun place(v: View, p: LayoutParams) = try {
+        wm.updateViewLayout(v, p)
+    } catch (e: IllegalArgumentException) {
+        Unit
+    }
+
     private fun detach() {
-        root?.let { wm.removeViewImmediate(it) }
+        root?.let(::drop)
         root = null
         owner?.end()
         owner = null
@@ -314,7 +366,7 @@ class SessionService : Service() {
     }
 
     private fun dropCarrier() {
-        carrier?.let { wm.removeViewImmediate(it) }
+        carrier?.let(::drop)
         carrier = null
     }
 
@@ -339,9 +391,7 @@ class SessionService : Service() {
             if (session?.game == null) return stopSelf() // the panel was all there was
             detach()
             carry()
-            current.value = session.copy(
-                report = session.report.map { if (it.text == SHOWING) ReportLine(CLOSED, true) else it },
-            )
+            tell()
             notifyAgain()
         }
     }
@@ -379,7 +429,7 @@ class SessionService : Service() {
         // The open panel stays above the strip where a swipe leaves the game, so its grip can be used.
         val floor = if (panel.value.open) px(40) else 0
         lp.y = y.coerceIn(0, maxOf(0, size.y - v.height - floor))
-        wm.updateViewLayout(v, lp)
+        place(v, lp)
     }
 
     private fun sideways() = screen().let { it.x > it.y }
@@ -480,8 +530,8 @@ class SessionService : Service() {
 
     /** Two overlay strips that swallow every touch that starts on the left or right edge. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun guardEdges(): ReportLine {
-        if (!Settings.canDrawOverlays(this)) return ReportLine("Edge protection is off: not allowed yet", false)
+    private fun guardEdges() {
+        if (!Settings.canDrawOverlays(this)) return
         val size = EdgeSize.entries[settings.edgeArea]
         try {
             for (side in intArrayOf(Gravity.LEFT, Gravity.RIGHT)) {
@@ -506,14 +556,13 @@ class SessionService : Service() {
             }
         } catch (e: RuntimeException) {
             clearStrips()
-            return ReportLine("Edge protection is off: the phone refused", false)
+            return
         }
         fitStrips.run()
-        return ReportLine("Edge protection is on: ${size.label}", true)
     }
 
     private fun clearStrips() {
-        strips.forEach { wm.removeViewImmediate(it) }
+        strips.forEach(::drop)
         strips.clear()
         glowing = false
     }
@@ -530,7 +579,7 @@ class SessionService : Service() {
             val p = it.layoutParams as LayoutParams
             p.width = if (sideways) px(EdgeSize.entries[settings.edgeArea].dp) else 0
             p.flags = if (sideways) p.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv() else p.flags or LayoutParams.FLAG_NOT_TOUCHABLE
-            wm.updateViewLayout(it, p)
+            place(it, p)
         }
         // The strips glow for a moment the first time they apply, so the player sees the area.
         if (sideways && !glowing) {

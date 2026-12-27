@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class Permissions(val overlay: Boolean = false, val dnd: Boolean = false, val notifications: Boolean = false)
 
@@ -32,8 +33,12 @@ data class UiState(
     val scanned: Boolean = false,
     val setups: List<SavedSetup> = emptyList(),
     val permissions: Permissions = Permissions(),
-    /** The display has a mode for the chosen frame rate. */
-    val hasRate: Boolean = false,
+    /** What this display will be asked for: the profile's rate, or the nearest one the display has. */
+    val rate: Int = 0,
+    val rates: List<Int> = emptyList(),
+    val gameTurbo: Boolean = false,
+    val checks: List<Check> = emptyList(),
+    val checking: Boolean = false,
     val stats: Snapshot? = null,
     val cpuTrend: List<Int> = emptyList(),
     val ramTrend: List<Int> = emptyList(),
@@ -121,8 +126,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 mode = store.mode(it.game),
                 settings = s,
-                hasRate = DeviceStats.modeFor(c, s.frameRate) != null,
-                cards = it.library.associate { g -> g.game.pkg to CardInfo(store.mode(g.game), store.settings(g.game).frameRate) },
+                rate = DeviceStats.rateFor(c, s.frameRate).roundToInt(),
+                rates = DeviceStats.supportedHz(c).filter { r -> r >= 30 }.takeLast(5),
+                gameTurbo = PhoneSettings.hasGameTurbo(c),
+                cards = it.library.associate { g -> g.game.pkg to CardInfo(store.mode(g.game), DeviceStats.rateFor(c, store.settings(g.game).frameRate).roundToInt()) },
                 setups = setups.all(it.game.pkg),
                 permissions = Permissions(
                     overlay = Settings.canDrawOverlays(c),
@@ -150,6 +157,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val g = state.value.game
         store.saveCustom(g, change(store.settings(g)))
         refresh()
+    }
+
+    /** Changes and restores real settings, so it never runs next to a session. */
+    fun check() {
+        if (state.value.checking || SessionService.state.value != null) return
+        state.update { it.copy(checking = true, checks = emptyList()) }
+        viewModelScope.launch {
+            try {
+                SelfCheck.run(getApplication()) { line -> state.update { it.copy(checks = it.checks + line) } }
+            } finally {
+                state.update { it.copy(checking = false) }
+            }
+        }
     }
 
     /** Runs only while the app is on screen. */
