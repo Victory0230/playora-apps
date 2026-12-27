@@ -89,11 +89,30 @@ fun AnalyzerScreen(back: () -> Unit) {
         15, Modifier.padding(horizontal = 4.dp), color = Ink.Dim,
     )
 
-    // Results come first once there are any.
+    val test: @Composable () -> Unit = {
+        Glass {
+            Txt("What to test", 21, weight = 600, narrow = true)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Sight.entries.forEach { s ->
+                    val on = s in sights
+                    Pick(s.label, on, true) { chosen = if (on) chosen - s.name else chosen + s.name }
+                }
+            }
+            Txt(
+                if (sights.isEmpty()) "Pick at least one."
+                else "${sights.size * Course.PER_SIGHT} targets, half short drags and half long ones. The phone turns sideways.",
+                14, color = Ink.Dim,
+            )
+            if (sights.isNotEmpty()) BeamButton(if (p.runs.isEmpty()) "START TEST" else "REPEAT TEST") { train(c, sights, false) }
+        }
+    }
+
+    // Results come first once there are any, and the next test right after them.
     p.runs.lastOrNull()?.let { run ->
         val before = p.runs.dropLast(1).lastOrNull { old -> old.results.any { o -> run.results.any { it.sight == o.sight } } }
         Results(c, p, run)
         Compare(run, before)
+        test()
     }
 
     Glass {
@@ -134,21 +153,7 @@ fun AnalyzerScreen(back: () -> Unit) {
         GhostButton("Try the speed") { train(c, listOf(sights.firstOrNull() ?: Sight.GENERAL), true) }
     }
 
-    Glass {
-        Txt("What to test", 21, weight = 600, narrow = true)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Sight.entries.forEach { s ->
-                val on = s in sights
-                Pick(s.label, on, true) { chosen = if (on) chosen - s.name else chosen + s.name }
-            }
-        }
-        Txt(
-            if (sights.isEmpty()) "Pick at least one."
-            else "${sights.size * Course.PER_SIGHT} targets, half short drags and half long ones. The phone turns sideways.",
-            14, color = Ink.Dim,
-        )
-        if (sights.isNotEmpty()) BeamButton(if (p.runs.isEmpty()) "START TEST" else "REPEAT TEST") { train(c, sights, false) }
-    }
+    if (p.runs.isEmpty()) test()
 
     if (p.best.isNotEmpty()) Glass {
         Column {
