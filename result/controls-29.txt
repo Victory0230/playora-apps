@@ -1,0 +1,34 @@
+PASS a1_numbersMatchTheSystem 
+PASS a2_heatWarningFollowsAndroid 
+PASS b1_everyModeIsSaved 
+PASS b2_everyProfileSwitchAndSlider 
+PASS b3_savedSetups 
+PASS c1_edgeProtection 
+PASS c2_displayRates 
+PASS d1_panelLook 
+PASS d2_everyShortcutLeavesTheApp 
+PASS d3_checkThisPhone 
+FAIL e1_sessionChangesAndRestores java.lang.AssertionError: Did not happen: everything is back. On screen: [OverBoost X, Display rate, 60, Hz, CPU usage, –, RAM used, 49, %, Battery, 25, °C, GPU, Android Emulator OpenGL ES Translator (Google SwiftShader), Free Fire, Racer Test, All games, Ready to play., Cool, 100% battery, display up to 60 Hz., START GAMING, Free Fire, Performance profile, Home, Touch, Display, Performance, Profiles, Settings, 2:25]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+PASS e2_brightnessAndRateWorkWithoutThePanel 
+PASS e3_withoutPermissionNothingIsClaimed 
+PASS e4_permissionTakenDuringASession 
+PASS e5_settingsComeBackAfterTheAppWasKilled 
+PASS f1_libraryFindsAddsRemovesAndLaunches 
+PASS f2_separateProfiles 
+PASS g1_analyzerControls 
+PASS g2_typingKeepsEveryLetter 
+PASS h1_inventory 
+, Performance profile, Home, Touch, Display, Performance, Profiles, Settings, 2:25]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+	at al.overboost.x.ControlsTest.until$default(ControlsTest.kt:56)
+	at al.overboost.x.ControlsTest.e1_sessionChangesAndRestores(ControlsTest.kt:315)
+
+FAILURES!!!
+Tests run: 20,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+
