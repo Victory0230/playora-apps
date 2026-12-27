@@ -488,6 +488,8 @@ class ControlsTest {
             val seen = linkedSetOf<String>()
             repeat(10) {
                 for (o in d.findObjects(By.clickable(true).pkg(main))) try {
+                    if (!visible(o) && o.visibleBounds.top < d.displayHeight * 0.87) continue // cut off by the top edge
+                    if (o.visibleBounds.height() < 60) continue // cut off by the bar below
                     fun words(x: UiObject2): List<String> = listOfNotNull(x.text, x.contentDescription).filter { it.isNotBlank() } + x.children.flatMap(::words)
                     seen += words(o).take(1).ifEmpty { listOf("(no label)") }
                 } catch (e: StaleObjectException) { /* scrolled away */ }
