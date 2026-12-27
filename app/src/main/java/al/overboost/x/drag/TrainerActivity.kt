@@ -284,7 +284,7 @@ class TrainerActivity : ComponentActivity() {
         Column(Modifier.width(420.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Txt(if (free) "Match the speed" else sight.label, 32, weight = 700, narrow = true)
             Txt(
-                if (free) "Drag to look around. If the view turns faster or slower than in your game, change Simulator speed on the last page."
+                if (free) "Drag to look around. If the view turns faster or slower than in your game, change Simulator speed on the page before this."
                 else "Wait for the target. Then drag in one quick stroke until the crosshair is on the head, and lift your finger. Do it as you do in a match.",
                 16, color = Ink.Soft, align = TextAlign.Center,
             )
