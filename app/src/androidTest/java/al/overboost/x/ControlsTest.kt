@@ -94,7 +94,7 @@ class ControlsTest {
         SystemClock.sleep(700)
     }
 
-    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 100 && it.centerY() < d.displayHeight * 0.88 }
+    private fun visible(o: UiObject2) = o.visibleBounds.let { it.height() > 12 && it.top > 170 && it.centerY() < d.displayHeight * 0.85 }
 
     /** Scrolls until something with this text or label is comfortably in view. */
     private fun find(text: String, nth: Int = 0, label: Boolean = false): UiObject2 {
@@ -112,8 +112,20 @@ class ControlsTest {
         return now()!!
     }
 
+    /** Where it is once the page has stopped moving. */
+    private fun still(text: String, nth: Int, label: Boolean): android.graphics.Rect {
+        var last: android.graphics.Rect? = null
+        repeat(12) {
+            val now = try { find(text, nth, label).visibleBounds } catch (e: StaleObjectException) { null }
+            if (now != null && now == last) return now
+            last = now
+            SystemClock.sleep(120)
+        }
+        return find(text, nth, label).visibleBounds
+    }
+
     private fun tap(text: String, nth: Int = 0) {
-        val at: Point = try { find(text, nth).visibleCenter } catch (e: StaleObjectException) { find(text, nth).visibleCenter }
+        val at = still(text, nth, false).let { Point(it.centerX(), it.centerY()) }
         note("tap $text")
         d.click(at.x, at.y)
         SystemClock.sleep(350)
@@ -132,7 +144,7 @@ class ControlsTest {
 
     /** Taps a slider at a position from 0 to 1. */
     private fun slide(name: String, at: Float) {
-        val b = find(name, label = true).visibleBounds
+        val b = still(name, 0, true)
         val pad = 12 * c.resources.displayMetrics.density
         d.click((b.left + pad + (b.width() - 2 * pad) * at).toInt(), b.centerY())
         SystemClock.sleep(300)
@@ -299,7 +311,19 @@ class ControlsTest {
 
     private fun report() = SessionService.state.value!!.report
 
-    @Test fun e1_sessionChangesAndRestores() {
+    private fun back() {
+        val end = SystemClock.uptimeMillis() + 10000
+        fun left() = listOfNotNull(
+            "Do Not Disturb ${zen()}".takeIf { zen() != "0" }, "sync".takeIf { !syncs() },
+            "panel window".takeIf { window("OverBoostPanel") != null }, "session".takeIf { SessionService.state.value != null },
+        )
+        while (left().isNotEmpty() && SystemClock.uptimeMillis() < end) SystemClock.sleep(150)
+        if (left().isNotEmpty()) sh("dumpsys window windows").lines().filter { "OverBoostPanel" in it }.forEach { note("WINDOW $it") }
+        assertEquals("everything is back", emptyList<String>(), left())
+    }
+
+    @Test fun e1_sessionChangesAndRestores() = repeat(4) { round ->
+        note("round $round")
         assertEquals("0", zen()); assertTrue(syncs())
         play(ff)
         until("Do Not Disturb is really on") { zen() != "0" }
@@ -307,12 +331,16 @@ class ControlsTest {
         until("panel window exists") { window("OverBoostPanel") != null }
         until("two edge strips exist") { SessionService.state.value != null && report().any { it.text.startsWith("Edge protection is on") } }
         until("report agrees") { report().first().text == "Do Not Disturb is on" && report().first().state == State.ON }
-        // Someone turns it off in the middle: the report must not keep saying On.
-        sh("cmd notification set_dnd off")
-        if (zen() == "0") until("report notices the change") { report().first().state == State.OFF }
-        page(HOME); find("Background sync is paused")
+        // In every second round someone turns it off in the middle: the report must not keep saying On.
+        if (round % 2 == 1) {
+            if (Build.VERSION.SDK_INT >= 30) sh("cmd notification set_dnd off")
+            else c.getSystemService(android.app.NotificationManager::class.java).setInterruptionFilter(1)
+            until("it is off") { zen() == "0" }
+            until("report notices the change") { report().first().state == State.OFF }
+        }
+        page(HOME); if (round == 0) find("Background sync is paused")
         end()
-        until("everything is back") { zen() == "0" && syncs() && window("OverBoostPanel") == null && SessionService.state.value == null }
+        back()
     }
 
     @Test fun e2_brightnessAndRateWorkWithoutThePanel() {
