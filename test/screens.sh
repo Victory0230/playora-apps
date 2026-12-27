@@ -40,14 +40,14 @@ PY
 }
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell settings put secure immersive_mode_confirmations confirmed
-start() { adb shell input tap 1200 690; sleep 0.8; }
+start() { adb shell input tap 1200 690; sleep 1.2; }
 drags() { # 8 targets, short and long in turn: $1 and $2 pixels, $3 names the picture
   start
   for k in 1 2 3 4 5 6 7 8; do
     sleep 1.9; [ $k = 4 ] && shot $3-target
     D=$1; [ $((k%2)) = 0 ] && D=$2
     adb shell input swipe 1700 850 $((1700+(k%3-1)*8)) $((850-D)) 170; [ $k = 4 ] && shot $3-hit
-  done; sleep 2
+  done; sleep 12 # targets that got no drag run out by themselves
 }
 down() { adb shell input swipe 540 1800 540 700 400; sleep 1; }
 page 0; shot 01-home
