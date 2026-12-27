@@ -1,0 +1,19 @@
+--------- beginning of main
+12-27 15:30:01.721  3303  3382 I CONTROLS: ok: page 0 opens
+12-27 15:32:59.625  3303  3382 I CONTROLS: PRESSABLE page 0: [Racer Test, All games, START GAMING, Touch, Display, Performance, Profiles, Settings]
+12-27 15:33:02.129  3303  3382 I CONTROLS: ok: page 1 opens
+12-27 15:33:07.179  3303  3382 I CONTROLS: PRESSABLE page 1: [Free Fire, Headshot Analyzer, Edge touch protection, Medium, Big, Home, Display, Performance, Profiles, Settings]
+12-27 15:33:09.390  3303  3382 I CONTROLS: ok: page 2 opens
+12-27 15:33:29.428  3303  3382 I CONTROLS: PRESSABLE page 2: [Free Fire, Test 60 Hz on this screen, Home, Touch, Performance, Profiles, Settings]
+12-27 15:33:31.752  3303  3382 I CONTROLS: ok: page 3 opens
+12-27 15:33:50.747  3303  3382 I CONTROLS: PRESSABLE page 3: [Home, Touch, Display, Profiles, Settings]
+12-27 15:33:53.574  3303  3382 I CONTROLS: ok: page 4 opens
+12-27 15:34:11.463  3303  3382 I CONTROLS: PRESSABLE page 4: [Racer Test, All games, Balanced, Battery saver, Custom, Home, Touch, Display, Performance, Settings, Do Not Disturb, Pause background sync, Floating panel, Name, for example Ranked, Save]
+12-27 15:34:14.569  3303  3382 I CONTROLS: ok: page 5 opens
+12-27 15:34:33.503  3303  3382 I CONTROLS: PRESSABLE page 5: [Display, Temperature, RAM, Battery, Clock, Show panel now, Home, Touch, Performance, Profiles, Check this phone, Allowed, Battery saver]
+12-27 15:34:34.065  3303  3382 I CONTROLS: ok: page 6 opens
+12-27 15:34:40.884  3303  3382 I CONTROLS: PRESSABLE page 6: [Back, Add a game, PLAY, Performance, 60 Hz request, Remove, Touch, Display, Performance, Profiles, Settings]
+12-27 15:34:42.983  3303  3382 I CONTROLS: ok: page 7 opens
+12-27 15:35:00.710  3303  3382 I CONTROLS: PRESSABLE page 7: [Back, Player 1, Add player, 100, General down, General up, Red Dot down, Red Dot up, Home, Display, Performance, Profiles, Settings, 2X Scope down, 2X Scope up, Try the speed, General, Red Dot, 2X Scope, 4X Scope, Sniper Scope, START TEST]
+12-27 15:35:02.705  3303  3382 I CONTROLS: ok: page 8 opens
+12-27 15:35:07.569  3303  3382 I CONTROLS: PRESSABLE page 8: [Back, Start the check, Home, Touch, Display, Performance, Profiles]
