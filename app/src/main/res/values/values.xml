@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OverBoost X</string>
+    <color name="ground">#05070F</color>
+    <color name="launcher_bg">#0B1226</color>
+    <style name="Theme.OverBoostX" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:colorAccent">#2E8BFF</item>
+    </style>
+</resources>
