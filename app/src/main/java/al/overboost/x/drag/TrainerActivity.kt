@@ -64,7 +64,7 @@ class TrainerActivity : ComponentActivity() {
         private const val SHOW_RESULT = 750L
     }
 
-    private enum class Phase { READY, WAIT, LIVE, SHOWN }
+    private enum class Phase { READY, WAIT, LIVE, SHOWN, OVER }
 
     private lateinit var player: Player
     private lateinit var sights: List<Sight>
@@ -138,7 +138,7 @@ class TrainerActivity : ComponentActivity() {
     private fun tick(now: Long) {
         if (free) return
         when (phase) {
-            Phase.READY -> Unit
+            Phase.READY, Phase.OVER -> Unit
             Phase.WAIT -> if (now - phaseAt >= Course.waitMs(index)) {
                 message = ""
                 go(Phase.LIVE)
@@ -168,6 +168,7 @@ class TrainerActivity : ComponentActivity() {
             if (change) phase = Phase.READY else begin()
             return
         }
+        phase = Phase.OVER // frames keep coming while the screen closes, and a test is saved once
         val results = sights.map { s ->
             SightResult.of(s, player.values.getValue(s), tasks.count { it.sight == s }, done.filter { it.second.task.sight == s }.map { it.second })
         }
@@ -179,7 +180,7 @@ class TrainerActivity : ComponentActivity() {
 
     /** Reads this screen's own touches, with the in-between positions the display reports. */
     private fun touch(e: MotionEvent): Boolean {
-        if (phase == Phase.READY || phase == Phase.SHOWN) return false
+        if (phase != Phase.WAIT && phase != Phase.LIVE) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 window.decorView.requestUnbufferedDispatch(e)
