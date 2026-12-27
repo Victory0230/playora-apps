@@ -1,0 +1,38 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 4133 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 142 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 86 ms
+before: zen=0 Auto sync: u0=true 
+tap PLAY: 882 646
+pill: 128 21 562 158
+open: 128 21 947 675
+moved: 501 80 1320 734
+bigger: 501 80 1435 824
+smaller: 501 80 1074 537
+corner: 1827 518 2400 975
+pill-again: 1827 518 2128 614
+open-again: 1827 518 2400 975
+after-close: no window
+request: 128 0 129 1
+still-playing: zen=1 Auto sync: u0=false 
+tap Show panel: 1224 877
+shown-again: 1827 518 2128 614
+request-gone: no window
+open-last: 1827 518 2128 614
+ended: zen=1 Auto sync: u0=false 
+tap Show panel now: 540 1789
+alone: 105 128 406 224
+alone-open: 105 128 678 585
+alone-closed: no window
+services: 0
