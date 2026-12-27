@@ -119,7 +119,7 @@ fun TouchScreen(ui: UiState, vm: MainViewModel, profiles: () -> Unit, analyzer: 
         }
         Txt("Accidental touch area", 15, color = Ink.Soft)
         Choices(EdgeSize.entries.map { it.label }, s.edgeArea) { i -> vm.edit { it.copy(edgeArea = i) } }
-        Txt("Start with Small. A bigger area can cover game buttons near the edge. Turn off the same option in Game Turbo.", 14, color = Ink.Dim)
+        Txt("Start with Small. A bigger area can cover game buttons near the edge." + if (ui.gameTurbo) " Turn off the same option in Game Turbo." else "", 14, color = Ink.Dim)
     }
     if (ui.gameTurbo) TurboCard(
         "Xiaomi’s own touch controls",
@@ -258,7 +258,7 @@ private fun TempChart(points: List<Pair<Long, Int>>) {
     val low = minOf(25, (points.minOfOrNull { it.second } ?: 300) / 10 - 2)
     val high = maxOf(44, (points.maxOfOrNull { it.second } ?: 300) / 10 + 2)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Txt("43°C, too warm for long play", 13, color = Color(0xFFFFC772))
+        Txt("43°C, OverBoost X warns you here", 13, color = Color(0xFFFFC772))
         Canvas(Modifier.fillMaxWidth().height(118.dp)) {
             fun y(tenths: Float) = size.height * (1f - (tenths / 10f - low) / (high - low))
             drawLine(

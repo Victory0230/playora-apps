@@ -123,7 +123,7 @@ class ControlsTest {
     private fun type(field: String, word: String) {
         val p = find(field, label = true).visibleCenter
         d.click(p.x, p.y)
-        SystemClock.sleep(600)
+        SystemClock.sleep(2500) // the keyboard has to be ready
         sh("input text $word")
         until("$word is typed") { d.findObject(By.text(word)) != null }
     }
@@ -430,6 +430,19 @@ class ControlsTest {
         tap("START TEST")
         until("the simulator opens sideways") { d.displayWidth > d.displayHeight }
         d.pressBack()
+    }
+
+    /** One field took a letter twice on a slow virtual phone, so typing gets a test of its own. */
+    @Test fun g2_typingKeepsEveryLetter() {
+        val got = (1..5).map {
+            page(PROFILES)
+            val p = find("Name, for example Ranked", label = true).visibleCenter
+            d.click(p.x, p.y); SystemClock.sleep(2500)
+            sh("input text Ranked"); SystemClock.sleep(1500)
+            d.findObjects(By.textContains("anked")).mapNotNull { o -> o.text }.toString()
+        }
+        note("TYPED: $got")
+        assertTrue("$got", got.all { it == "[Ranked]" })
     }
 
     /** Lists everything that can be pressed on every page. The build log keeps the list. */

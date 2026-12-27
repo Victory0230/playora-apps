@@ -13,7 +13,7 @@ bash test/game.sh test.notes "Plain Notes" "#44aa66" "" > $O/games-$A.log 2>&1
 adb logcat -c
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-timeout 900 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > $O/raw-$A.txt 2>&1
+timeout 1700 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner > $O/raw-$A.txt 2>&1
 python3 - $A > $O/controls-$A.txt <<'PY'
 import re,sys
 t=open(f'/tmp/result/raw-{sys.argv[1]}.txt').read()
