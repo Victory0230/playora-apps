@@ -1,0 +1,20 @@
+PASS b3_savedSetups 
+FAIL e1_sessionChangesAndRestores java.lang.AssertionError: Did not happen: it is off. On screen: [com.dts.freefireth, taps: 0, 60 Hz, 25°C]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+FAIL g1_analyzerControls java.lang.AssertionError: Did not happen: “2X Scope” is on the page (x 540). On screen: [2:50, Headshot Analyzer, Smart Drag Engine. It measures how you drag on its own shooting range and calculates your settings from that. It is not an AI model, and it never touches Free Fire., Player, Player 1, Add player, Your Free Fire settings now, Training values. Copy them from Free Fire, Settings, Sensitivity. They change this simulator, not the game., Highest value in your game, 100, 200, General, -, 101, +, Red Dot, -, 101, +, Home, Touch, Display, Performance, Profiles, Settings]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+sert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+	at al.overboost.x.ControlsTest.find(ControlsTest.kt:111)
+	at al.overboost.x.ControlsTest.still(ControlsTest.kt:119)
+	at al.overboost.x.ControlsTest.slide(ControlsTest.kt:147)
+	at al.overboost.x.ControlsTest.g1_analyzerControls(ControlsTest.kt:440)
+
+FAILURES!!!
+Tests run: 3,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1
+
