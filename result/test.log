@@ -1,0 +1,17 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2370 ms
+tap Headshot Analyzer: 430 429
+tap Red Dot: 446 912
+tap 4X Scope: 218 1054
+tap Sniper Scope: 520 1054
+tap START TEST: 540 1362
+NOT FOUND: Use them in the next test
+tap Red Dot: 446 912
+tap 2X Scope: 702 912
+tap 4X Scope: 218 1054
+tap Sniper Scope: 520 1054
+NOT FOUND: REPEAT TEST
+tap Try the speed: 540 1360
