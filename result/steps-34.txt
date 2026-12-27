@@ -1,0 +1,19 @@
+--------- beginning of main
+12-27 15:30:13.641  4703  4732 I CONTROLS: ok: page 0 opens
+12-27 15:32:58.500  4703  4732 I CONTROLS: PRESSABLE page 0: [Racer Test, All games, START GAMING, Touch, Display, Performance, Profiles, Settings]
+12-27 15:33:01.586  4703  4732 I CONTROLS: ok: page 1 opens
+12-27 15:33:07.573  4703  4732 I CONTROLS: PRESSABLE page 1: [Free Fire, Headshot Analyzer, Edge touch protection, Medium, Big, Home, Display, Performance, Profiles, Settings]
+12-27 15:33:07.748  4703  4732 I CONTROLS: ok: page 2 opens
+12-27 15:33:29.782  4703  4732 I CONTROLS: PRESSABLE page 2: [Free Fire, Test 60 Hz on this screen, Home, Touch, Performance, Profiles, Settings]
+12-27 15:33:30.321  4703  4732 I CONTROLS: ok: page 3 opens
+12-27 15:33:51.102  4703  4732 I CONTROLS: PRESSABLE page 3: [Home, Touch, Display, Profiles, Settings]
+12-27 15:33:53.469  4703  4732 I CONTROLS: ok: page 4 opens
+12-27 15:34:12.857  4703  4732 I CONTROLS: PRESSABLE page 4: [Racer Test, All games, Balanced, Battery saver, Custom, Home, Touch, Display, Performance, Settings, Do Not Disturb, Pause background sync, Floating panel, Name, for example Ranked, Save]
+12-27 15:34:15.546  4703  4732 I CONTROLS: ok: page 5 opens
+12-27 15:34:35.345  4703  4732 I CONTROLS: PRESSABLE page 5: [Display, Temperature, RAM, Battery, Clock, Show panel now, Home, Touch, Performance, Profiles, Check this phone, Allowed, Battery saver]
+12-27 15:34:37.698  4703  4732 I CONTROLS: ok: page 6 opens
+12-27 15:34:43.769  4703  4732 I CONTROLS: PRESSABLE page 6: [Back, Add a game, PLAY, Performance, 60 Hz request, Remove, Touch, Display, Performance, Profiles, Settings]
+12-27 15:34:44.067  4703  4732 I CONTROLS: ok: page 7 opens
+12-27 15:35:04.229  4703  4732 I CONTROLS: PRESSABLE page 7: [Back, Player 1, Add player, 100, General down, General up, Red Dot down, Red Dot up, Home, Display, Performance, Profiles, Settings, 2X Scope down, 2X Scope up, Try the speed, General, Red Dot, 2X Scope, 4X Scope, Sniper Scope, START TEST]
+12-27 15:35:04.889  4703  4732 I CONTROLS: ok: page 8 opens
+12-27 15:35:11.514  4703  4732 I CONTROLS: PRESSABLE page 8: [Back, Start the check, Home, Touch, Display, Performance, Profiles]
