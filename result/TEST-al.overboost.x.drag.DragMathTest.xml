@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="al.overboost.x.drag.DragMathTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-27T13:49:34" hostname="ip-10-0-138-176" time="0.093">
+  <properties/>
+  <testcase name="directionIsSigned" classname="al.overboost.x.drag.DragMathTest" time="0.012"/>
+  <testcase name="unsteadyHandGetsASmallerStepAndLessTrust" classname="al.overboost.x.drag.DragMathTest" time="0.015"/>
+  <testcase name="tooFewDragsGiveNoAdvice" classname="al.overboost.x.drag.DragMathTest" time="0.003"/>
+  <testcase name="shortOfTheHeadIsBodyAndPastItIsMiss" classname="al.overboost.x.drag.DragMathTest" time="0.0"/>
+  <testcase name="exactDragHitsTheHead" classname="al.overboost.x.drag.DragMathTest" time="0.0"/>
+  <testcase name="correctionsAfterTheFirstStrokeDoNotHideIt" classname="al.overboost.x.drag.DragMathTest" time="0.001"/>
+  <testcase name="betterSettingScoresHigher" classname="al.overboost.x.drag.DragMathTest" time="0.004"/>
+  <testcase name="oneTestNeverMovesASettingTooFar" classname="al.overboost.x.drag.DragMathTest" time="0.001"/>
+  <testcase name="sameDragsGiveTheSameAdvice" classname="al.overboost.x.drag.DragMathTest" time="0.003"/>
+  <testcase name="guessesAndTapsAreNotMeasured" classname="al.overboost.x.drag.DragMathTest" time="0.0"/>
+  <testcase name="findsTheSettingTheHandIsTrainedFor" classname="al.overboost.x.drag.DragMathTest" time="0.043"/>
+  <testcase name="everyTargetFitsOnTheScreen" classname="al.overboost.x.drag.DragMathTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
