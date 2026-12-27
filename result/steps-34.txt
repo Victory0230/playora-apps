@@ -1,0 +1,191 @@
+--------- beginning of main
+12-27 14:15:48.785  4750  4769 I CONTROLS: ok: page 3 opens
+12-27 14:15:49.522  4750  4769 I CONTROLS: ok: sees “42°C”
+12-27 14:16:00.711  4750  4769 I CONTROLS: ok: sees “37%”
+12-27 14:16:00.826  4750  4769 I CONTROLS: ok: sees “of 2.4 GB”
+12-27 14:18:25.222  4750  4769 I CONTROLS: ok: sees “46°C”
+12-27 14:18:25.489  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:18:29.549  4750  4769 I CONTROLS: ok: sees “Too hot.”
+12-27 14:18:29.581  4750  4769 I CONTROLS: ok: sees “Display rate”
+12-27 14:18:29.663  4750  4769 I CONTROLS: ok: sees “60”
+12-27 14:18:35.636  4750  4769 I CONTROLS: ok: page 3 opens
+12-27 14:18:36.347  4750  4769 I CONTROLS: ok: sees “No slowdown”
+12-27 14:18:37.156  4750  4769 I CONTROLS: ok: sees “Slowing down”
+12-27 14:18:41.101  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:18:42.195  4750  4769 I CONTROLS: tap Balanced
+12-27 14:18:42.707  4750  4769 I CONTROLS: ok: Balanced is saved
+12-27 14:18:42.978  4750  4769 I CONTROLS: tap Battery saver
+12-27 14:18:43.505  4750  4769 I CONTROLS: ok: Battery saver is saved
+12-27 14:18:43.824  4750  4769 I CONTROLS: tap Custom
+12-27 14:18:44.449  4750  4769 I CONTROLS: ok: Custom is saved
+12-27 14:18:44.486  4750  4769 I CONTROLS: tap Performance
+12-27 14:18:45.000  4750  4769 I CONTROLS: ok: Performance is saved
+12-27 14:18:48.978  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:18:54.259  4750  4769 I CONTROLS: tap Do Not Disturb
+12-27 14:18:54.780  4750  4769 I CONTROLS: ok: Do Not Disturb changes
+12-27 14:18:55.103  4750  4769 I CONTROLS: tap Do Not Disturb
+12-27 14:18:55.653  4750  4769 I CONTROLS: ok: Do Not Disturb changes back
+12-27 14:18:55.927  4750  4769 I CONTROLS: tap Pause background sync
+12-27 14:18:56.495  4750  4769 I CONTROLS: ok: Pause background sync changes
+12-27 14:18:56.692  4750  4769 I CONTROLS: tap Pause background sync
+12-27 14:18:57.227  4750  4769 I CONTROLS: ok: Pause background sync changes back
+12-27 14:18:57.460  4750  4769 I CONTROLS: tap Floating panel
+12-27 14:18:58.036  4750  4769 I CONTROLS: ok: Floating panel changes
+12-27 14:18:58.288  4750  4769 I CONTROLS: tap Floating panel
+12-27 14:18:58.775  4750  4769 I CONTROLS: ok: Floating panel changes back
+12-27 14:19:13.576  4750  4769 I CONTROLS: ok: brightness 20
+12-27 14:19:14.017  4750  4769 I CONTROLS: ok: brightness 40
+12-27 14:19:14.451  4750  4769 I CONTROLS: ok: brightness 60
+12-27 14:19:14.884  4750  4769 I CONTROLS: ok: brightness 80
+12-27 14:19:15.341  4750  4769 I CONTROLS: ok: brightness 100
+12-27 14:19:15.783  4750  4769 I CONTROLS: ok: brightness is the phone's own
+12-27 14:19:19.347  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:19:35.939  4750  4769 I CONTROLS: ok: Ranked is typed
+12-27 14:19:35.955  4750  4769 I CONTROLS: tap Save
+12-27 14:19:36.455  4750  4769 I CONTROLS: ok: setup is stored
+12-27 14:19:38.197  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:19:56.611  4750  4769 I CONTROLS: tap Use
+12-27 14:19:57.321  4750  4769 I CONTROLS: ok: setup is used
+12-27 14:19:57.574  4750  4769 I CONTROLS: tap Delete
+12-27 14:19:58.119  4750  4769 I CONTROLS: ok: setup is gone
+12-27 14:20:01.467  4750  4769 I CONTROLS: ok: page 1 opens
+12-27 14:20:02.188  4750  4769 I CONTROLS: tap Edge touch protection
+12-27 14:20:02.765  4750  4769 I CONTROLS: ok: edge switch
+12-27 14:20:03.024  4750  4769 I CONTROLS: tap Big
+12-27 14:20:03.587  4750  4769 I CONTROLS: ok: edge area Big
+12-27 14:20:03.600  4750  4769 I CONTROLS: tap Medium
+12-27 14:20:04.110  4750  4769 I CONTROLS: ok: edge area Medium
+12-27 14:20:04.120  4750  4769 I CONTROLS: tap Small
+12-27 14:20:04.607  4750  4769 I CONTROLS: ok: edge area Small
+12-27 14:20:07.708  4750  4769 I CONTROLS: ok: page 2 opens
+12-27 14:20:08.439  4750  4769 I CONTROLS: tap Test 60 Hz on this screen
+12-27 14:20:12.019  4750  4769 I CONTROLS: ok: sees “The display ran at”
+12-27 14:20:12.024  4750  4769 I CONTROLS: RATE TEST: The display ran at 60 Hz and this app drew 16 frames a second.
+12-27 14:20:15.321  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:20:16.032  4750  4769 I CONTROLS: tap Display
+12-27 14:20:16.580  4750  4769 I CONTROLS: ok: Display changes
+12-27 14:20:16.588  4750  4769 I CONTROLS: tap Temperature
+12-27 14:20:17.077  4750  4769 I CONTROLS: ok: Temperature changes
+12-27 14:20:17.091  4750  4769 I CONTROLS: tap RAM
+12-27 14:20:17.597  4750  4769 I CONTROLS: ok: RAM changes
+12-27 14:20:17.615  4750  4769 I CONTROLS: tap Battery
+12-27 14:20:18.093  4750  4769 I CONTROLS: ok: Battery changes
+12-27 14:20:18.157  4750  4769 I CONTROLS: tap Clock
+12-27 14:20:18.657  4750  4769 I CONTROLS: ok: Clock changes
+12-27 14:20:19.247  4750  4769 I CONTROLS: ok: size 120
+12-27 14:20:19.741  4750  4769 I CONTROLS: ok: size 80
+12-27 14:20:20.291  4750  4769 I CONTROLS: ok: opacity 40
+12-27 14:20:20.779  4750  4769 I CONTROLS: ok: opacity 100
+12-27 14:20:20.866  4750  4769 I CONTROLS: tap Show panel now
+12-27 14:20:21.418  4750  4769 I CONTROLS: ok: panel window exists
+12-27 14:20:22.333  4750  4769 I CONTROLS: tap Hide panel
+12-27 14:20:22.864  4750  4769 I CONTROLS: ok: panel window is gone
+12-27 14:20:26.123  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:20:46.315  4750  4769 I CONTROLS: ok: Display opens the phone's page
+12-27 14:20:48.163  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:21:03.705  4750  4769 I CONTROLS: ok: Battery saver opens the phone's page
+12-27 14:21:05.670  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:21:26.899  4750  4769 I CONTROLS: ok: permission 0 opens the phone's page
+12-27 14:21:28.570  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:21:49.131  4750  4769 I CONTROLS: ok: permission 1 opens the phone's page
+12-27 14:21:50.375  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:22:11.946  4750  4769 I CONTROLS: ok: permission 2 opens the phone's page
+12-27 14:22:14.629  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:22:32.959  4750  4769 I CONTROLS: tap Check this phone
+12-27 14:22:34.813  4750  4769 I CONTROLS: tap Start the check
+12-27 14:22:35.701  4750  4769 I CONTROLS: ok: the check ends
+12-27 14:22:35.729  4750  4769 I CONTROLS: ok: nothing is left changed
+12-27 14:22:35.739  4750  4769 I CONTROLS: check has Do Not Disturb
+12-27 14:22:39.777  4750  4769 I CONTROLS: check has Background sync
+12-27 14:22:39.781  4750  4769 I CONTROLS: check has Floating window
+12-27 14:22:39.784  4750  4769 I CONTROLS: check has Saving profiles
+12-27 14:22:39.788  4750  4769 I CONTROLS: check has Games
+12-27 14:24:59.510  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:25:03.650  4750  4769 I CONTROLS: ok: Free Fire is in front
+12-27 14:25:03.659  4750  4769 I CONTROLS: ok: Do Not Disturb is really on
+12-27 14:25:03.659  4750  4769 I CONTROLS: ok: sync is really paused
+12-27 14:25:03.670  4750  4769 I CONTROLS: ok: panel window exists
+12-27 14:25:03.670  4750  4769 I CONTROLS: ok: two edge strips exist
+12-27 14:25:03.670  4750  4769 I CONTROLS: ok: report agrees
+12-27 14:25:05.041  4750  4769 I CONTROLS: ok: report notices the change
+12-27 14:25:11.113  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:25:18.984  4750  4769 I CONTROLS: ok: END SESSION is there
+12-27 14:25:19.990  4750  4769 I CONTROLS: ok: everything is back
+12-27 14:25:25.661  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:25:28.058  4750  4769 I CONTROLS: ok: Free Fire is in front
+12-27 14:25:28.075  4750  4769 I CONTROLS: ok: a carrier window asks for brightness
+12-27 14:25:28.118  4750  4769 I CONTROLS: ok: the display itself is dimmed
+12-27 14:25:32.950  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:25:33.841  4750  4769 I CONTROLS: ok: END SESSION is there
+12-27 14:25:34.503  4750  4769 I CONTROLS: ok: the window is gone
+12-27 14:25:41.128  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:25:51.598  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:25:52.945  4750  4769 I CONTROLS: ok: sees “Allow the floating panel”
+12-27 14:25:53.841  4750  4769 I CONTROLS: ok: the game still opens
+12-27 14:25:55.351  4750  4769 I CONTROLS: without permission: OFF Do Not Disturb unchanged: not allowed yet
+12-27 14:25:55.351  4750  4769 I CONTROLS: without permission: ON Background sync is paused
+12-27 14:25:55.352  4750  4769 I CONTROLS: without permission: OFF Edge protection is off: not allowed yet
+12-27 14:25:55.352  4750  4769 I CONTROLS: without permission: OFF Floating panel not shown: not allowed yet
+12-27 14:25:55.352  4750  4769 I CONTROLS: without permission: OFF Display request not made: not allowed yet
+12-27 14:25:59.409  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:26:03.132  4750  4769 I CONTROLS: ok: Free Fire is in front
+12-27 14:26:03.143  4750  4769 I CONTROLS: ok: panel
+12-27 14:26:10.515  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:26:11.315  4750  4769 I CONTROLS: ok: END SESSION is there
+12-27 14:26:11.936  4750  4769 I CONTROLS: ok: ended without a crash
+12-27 14:26:16.456  4750  4769 I CONTROLS: ok: changed
+12-27 14:26:18.708  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:26:19.448  4750  4769 I CONTROLS: ok: the next start puts it back
+12-27 14:26:25.322  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:26:26.039  4750  4769 I CONTROLS: tap Add a game
+12-27 14:28:24.484  4750  4769 I CONTROLS: ok: Plain is typed
+12-27 14:28:24.498  4750  4769 I CONTROLS: ok: the search leaves one app
+12-27 14:28:24.502  4750  4769 I CONTROLS: tap Add
+12-27 14:28:25.050  4750  4769 I CONTROLS: ok: it is added
+12-27 14:28:26.216  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:28:29.903  4750  4769 I CONTROLS: ok: Plain Notes is in front
+12-27 14:28:31.425  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:28:32.674  4750  4769 I CONTROLS: ok: sees “Remove Plain Notes?”
+12-27 14:28:34.901  4750  4769 I CONTROLS: ok: sees “Remove Plain Notes?”
+12-27 14:28:35.531  4750  4769 I CONTROLS: ok: it is removed
+12-27 14:28:40.721  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:28:41.440  4750  4769 I CONTROLS: tap Battery saver
+12-27 14:28:42.003  4750  4769 I CONTROLS: ok: Free Fire has its own
+12-27 14:28:42.377  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:28:46.383  4750  4769 I CONTROLS: ok: Racer Test is in front
+12-27 14:28:46.383  4750  4769 I CONTROLS: ok: the session uses the racer's profile
+12-27 14:28:50.445  4750  4769 I CONTROLS: ok: page 7 opens
+12-27 14:28:51.175  4750  4769 I CONTROLS: tap General up
+12-27 14:28:51.668  4750  4769 I CONTROLS: ok: General +1
+12-27 14:28:51.679  4750  4769 I CONTROLS: tap General down
+12-27 14:28:52.209  4750  4769 I CONTROLS: ok: General -1
+12-27 14:28:52.650  4750  4769 I CONTROLS: ok: General slider
+12-27 14:28:52.660  4750  4769 I CONTROLS: tap General up
+12-27 14:28:53.133  4750  4769 I CONTROLS: ok: General value is saved
+12-27 14:28:53.566  4750  4769 I CONTROLS: ok: Red Dot slider
+12-27 14:28:53.577  4750  4769 I CONTROLS: tap Red Dot up
+12-27 14:28:54.061  4750  4769 I CONTROLS: ok: Red Dot value is saved
+12-27 14:32:42.127  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:33:07.253  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:33:32.761  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:33:50.748  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:34:22.848  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:34:40.649  4750  4769 I CONTROLS: TYPED: [[Ranked], [Ranked], [Ranked], [Ranked], [Ranked]]
+12-27 14:34:47.002  4750  4769 I CONTROLS: ok: page 0 opens
+12-27 14:35:57.985  4750  4769 I CONTROLS: PRESSABLE page 0: [Racer Test, All games, START GAMING, Touch, Display, Performance, Profiles, Settings]
+12-27 14:35:59.847  4750  4769 I CONTROLS: ok: page 1 opens
+12-27 14:36:05.117  4750  4769 I CONTROLS: PRESSABLE page 1: [Free Fire, Headshot Analyzer, Edge touch protection, Medium, Big, Home, Display, Performance, Profiles, Settings]
+12-27 14:36:05.264  4750  4769 I CONTROLS: ok: page 2 opens
+12-27 14:36:22.344  4750  4769 I CONTROLS: PRESSABLE page 2: [Free Fire, Test 60 Hz on this screen, Home, Touch, Performance, Profiles, Settings]
+12-27 14:36:22.745  4750  4769 I CONTROLS: ok: page 3 opens
+12-27 14:36:38.656  4750  4769 I CONTROLS: PRESSABLE page 3: [Home, Touch, Display, Profiles, Settings]
+12-27 14:36:40.219  4750  4769 I CONTROLS: ok: page 4 opens
+12-27 14:36:54.204  4750  4769 I CONTROLS: PRESSABLE page 4: [Racer Test, All games, Balanced, Battery saver, Custom, Do Not Disturb, Home, Touch, Display, Performance, Settings, Pause background sync, Floating panel, Name, for example Ranked, Save]
+12-27 14:36:56.128  4750  4769 I CONTROLS: ok: page 5 opens
+12-27 14:37:11.629  4750  4769 I CONTROLS: PRESSABLE page 5: [Display, Temperature, RAM, Battery, Clock, Show panel now, Home, Touch, Performance, Profiles, Check this phone, Allowed, Battery saver]
+12-27 14:37:11.954  4750  4769 I CONTROLS: ok: page 6 opens
+12-27 14:37:18.036  4750  4769 I CONTROLS: PRESSABLE page 6: [Back, Add a game, PLAY, Performance, 60 Hz request, Remove, Touch, Display, Performance, Profiles, Settings]
+12-27 14:37:18.115  4750  4769 I CONTROLS: ok: page 7 opens
+12-27 14:37:33.200  4750  4769 I CONTROLS: PRESSABLE page 7: [Back, Player 1, Add player, 100, General down, General up, Red Dot down, Red Dot up, 2X Scope down, 2X Scope up, Home, Display, Performance, Profiles, Settings, 4X Scope down, 4X Scope up, Sniper Scope down, Sniper Scope up, Try the speed, General, Red Dot, 2X Scope, 4X Scope, Sniper Scope, START TEST]
+12-27 14:37:34.407  4750  4769 I CONTROLS: ok: page 8 opens
+12-27 14:37:39.133  4750  4769 I CONTROLS: PRESSABLE page 8: [Back, Start the check, Home, Touch, Display, Performance, Profiles]
