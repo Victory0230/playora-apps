@@ -7,6 +7,8 @@ keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -alias t -keyalg RS
 $BT/apksigner sign --ks /tmp/t.jks --ks-pass pass:testtest --out /tmp/t.apk $O/OverBoostX-unsigned.apk
 adb install -r /tmp/t.apk > $O/test.log 2>&1
 adb logcat -c
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; sleep 20
 shot() { adb exec-out screencap -p > $O/$1.png; }
 page() { adb shell am start -S -n $P/.MainActivity --ei tab $1 >/dev/null; sleep 5; }
 tap() { # taps the n-th thing with this text
