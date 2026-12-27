@@ -51,7 +51,7 @@ class ControlsTest {
     private fun zen() = sh("settings get global zen_mode").trim()
     private fun syncs() = android.content.ContentResolver.getMasterSyncAutomatically()
     private fun settings(g: Game = ff) = ProfileStore(c).settings(g)
-    private fun note(s: String) = Log.i("CONTROLS", s)
+    private fun note(s: String) { Log.i("CONTROLS", s) }
 
     private fun until(what: String, ms: Long = 8000, ok: () -> Boolean) {
         val end = SystemClock.uptimeMillis() + ms
@@ -215,7 +215,7 @@ class ControlsTest {
     @Test fun c2_displayRates() {
         page(DISPLAY)
         val rates = DeviceStats.supportedHz(c).filter { it >= 30 }.takeLast(5)
-        for (r in rates) { tap("$r", if (rates.size == 1) 0 else -0); SystemClock.sleep(200) }
+        for (r in rates.reversed()) if (rates.size > 1) { tap("$r"); until("rate $r is saved") { settings().frameRate == r } }
         find("GPU"); assertTrue("driver name", DeviceStats.gpu() != null)
         val best = DeviceStats.rateFor(c, settings().frameRate).toInt()
         tap("Test $best Hz on this screen")
