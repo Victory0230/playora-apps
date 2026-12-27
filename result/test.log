@@ -1,0 +1,41 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1958 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 3372 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1659 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1291 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2664 ms
+tap Add a game: 877 405
+tap Add: 937 594
+tap Remove: 906 1267
+tap Remove from library: 540 1314
+tap Battery saver: 365 1391
+tap Save: 929 2044
+before: zen=0 Auto sync: u0=true 
+tap PLAY: 882 646
+during: zen=0 Auto sync: u0=false 
+after: zen=0 Auto sync: u0=false 
+tap PLAY: 882 1094
+second-game: zen=1 Auto sync: u0=false 
+home-ended: zen=0 Auto sync: u0=true 
+home-start: zen=1 Auto sync: u0=false 
+home-ended-again: zen=0 Auto sync: u0=true 
+Success
