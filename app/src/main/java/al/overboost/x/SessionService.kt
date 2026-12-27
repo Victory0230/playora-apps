@@ -10,9 +10,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Point
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -104,6 +104,7 @@ class SessionService : Service() {
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WindowManager::class.java)
+        getSystemService(DisplayManager::class.java).registerDisplayListener(turned, handler)
         PanelStore.load(this)
     }
 
@@ -143,6 +144,7 @@ class SessionService : Service() {
     }
 
     override fun onDestroy() {
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(turned)
         endCurrent()
         super.onDestroy()
     }
@@ -291,10 +293,17 @@ class SessionService : Service() {
         wm.updateViewLayout(v, lp)
     }
 
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        handler.postDelayed(keepInside, 300)
-        handler.postDelayed(fitStrips, 300)
+    /** A game turns the screen without telling a service in the background, so the display itself is watched. */
+    private val turned = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(id: Int) = Unit
+        override fun onDisplayRemoved(id: Int) = Unit
+        override fun onDisplayChanged(id: Int) {
+            if (root == null && strips.isEmpty()) return
+            handler.removeCallbacks(keepInside)
+            handler.removeCallbacks(fitStrips)
+            handler.postDelayed(keepInside, 300)
+            handler.postDelayed(fitStrips, 300)
+        }
     }
 
     /** Lets a drag move the whole window. Taps go through to the panel inside. */
@@ -365,17 +374,28 @@ class SessionService : Service() {
     private fun clearStrips() {
         strips.forEach { wm.removeViewImmediate(it) }
         strips.clear()
+        glowing = false
     }
 
+    private var glowing = false
     private val hideGlow = Runnable { strips.forEach { it.setBackgroundColor(0) } }
 
     /** Active only while the phone is sideways, so normal use upright is not disturbed. */
     private val fitStrips = Runnable {
         val size = screen()
         val sideways = size.x > size.y
-        strips.forEach { it.visibility = if (sideways) View.VISIBLE else View.GONE }
+        // Resizing works while the window is hidden, and a hidden window takes no touches.
+        strips.forEach {
+            val p = it.layoutParams as LayoutParams
+            p.width = if (sideways) px(EdgeSize.entries[settings.edgeArea].dp) else 0
+            p.flags = if (sideways) p.flags and LayoutParams.FLAG_NOT_TOUCHABLE.inv() else p.flags or LayoutParams.FLAG_NOT_TOUCHABLE
+            wm.updateViewLayout(it, p)
+        }
         // The strips glow for a moment the first time they apply, so the player sees the area.
-        if (sideways) handler.postDelayed(hideGlow, 2500)
+        if (sideways && !glowing) {
+            glowing = true
+            handler.postDelayed(hideGlow, 3000)
+        }
     }
 }
 

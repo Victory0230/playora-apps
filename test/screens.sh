@@ -35,9 +35,11 @@ state() { echo "$1: zen=$(adb shell settings get global zen_mode) sync=$(adb she
 bash test/game.sh >> $O/test.log 2>&1 && adb install -r /tmp/g/ga.apk >> $O/test.log 2>&1
 state before
 adb shell am start -S -n $P/.MainActivity; sleep 6; shot 9-ready
-adb shell input tap 540 1830; sleep 3; shot 10-session-glow
+adb shell input tap 540 1830; sleep 1.5; shot 10-a; sleep 1; shot 10-b; sleep 1; shot 10-c
 sleep 4
-adb shell input tap 8 600; adb shell input tap 1200 540; sleep 1; shot 11-session
+for k in 1 2 3; do adb shell input tap 2392 540; done; sleep 1; shot 11-edge-taps
+adb shell input tap 1500 700; sleep 1; shot 11-middle-tap
+adb shell dumpsys window windows | grep -A3 -E "Window #.*$P" | head -40 >> $O/test.log
 adb shell input tap 200 150; sleep 2; shot 12-session-panel
 state during
 adb shell am start -n $P/.MainActivity; sleep 5; shot 13-running
