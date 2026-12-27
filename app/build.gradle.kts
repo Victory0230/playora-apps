@@ -12,8 +12,8 @@ android {
         applicationId = "al.overboost.x"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "v4"
+        versionCode = 5
+        versionName = "v5"
     }
     buildTypes {
         release {

@@ -441,7 +441,7 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
         }
         Column {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt("Size", 15, color = Ink.Soft); Txt("${config.size}%", 15, weight = 600) }
-            NeonSlider("Size", (config.size - 80) / 10, 5, "${config.size}%", true) { save(config.copy(size = 80 + it * 10)) }
+            NeonSlider("Size", ((config.size - 80) / 10).coerceIn(0, 4), 5, "${config.size}%", true) { save(config.copy(size = 80 + it * 10)) }
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt("Opacity", 15, color = Ink.Soft); Txt("${config.opacity}%", 15, weight = 600) }
             NeonSlider("Opacity", (config.opacity - 40) / 10, 7, "${config.opacity}%", true) { save(config.copy(opacity = 40 + it * 10)) }
         }
@@ -468,7 +468,7 @@ fun SettingsScreen(ui: UiState, session: SessionService.Session?, showPanel: () 
             ) { Txt(name, 16, weight = 500); Ico(Icon.OUT, size = 20.dp, color = Ink.Link) }
         }
     }
-    Txt("OverBoost X v4", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
+    Txt("OverBoost X v5", 14, Modifier.padding(horizontal = 4.dp), color = Ink.Dim)
 }
 
 @Composable

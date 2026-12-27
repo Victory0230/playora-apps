@@ -23,20 +23,6 @@ object SystemTweaks {
         if (s.pauseSync) add(sync(c))
     }
 
-    fun quietNow(c: Context): Boolean =
-        nm(c).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
-
-    /** The Quiet button of the floating panel. Returns what the phone says afterwards. */
-    fun setQuiet(c: Context, on: Boolean): Boolean {
-        if (on) {
-            dnd(c)
-        } else if (prefs(c).getBoolean("dnd", false) && dndAllowed(c)) {
-            nm(c).setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
-            prefs(c).edit().remove("dnd").commit()
-        }
-        return on && dndAllowed(c)
-    }
-
     private fun dnd(c: Context): ReportLine {
         val m = nm(c)
         if (!dndAllowed(c)) return ReportLine("Do Not Disturb unchanged: not allowed yet", false)

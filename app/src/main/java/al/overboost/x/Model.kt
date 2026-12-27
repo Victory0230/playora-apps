@@ -166,6 +166,9 @@ data class PanelConfig(
         .put("size", size).put("opacity", opacity).toString()
 
     companion object {
+        const val MIN = 70
+        const val MAX = 140
+
         fun fromJson(text: String?): PanelConfig {
             val d = PanelConfig()
             if (text.isNullOrEmpty()) return d
@@ -174,7 +177,7 @@ data class PanelConfig(
                 val a = j.getJSONArray("items")
                 PanelConfig(
                     items = (0 until a.length()).mapNotNull { i -> PanelItem.entries.firstOrNull { it.name == a.getString(i) } }.toSet(),
-                    size = j.optInt("size", d.size).coerceIn(80, 120),
+                    size = j.optInt("size", d.size).coerceIn(MIN, MAX),
                     opacity = j.optInt("opacity", d.opacity).coerceIn(40, 100),
                 )
             } catch (e: JSONException) {
@@ -199,12 +202,17 @@ object PanelStore {
         return PanelConfig(
             items = p.getStringSet("items", null)
                 ?.mapNotNull { n -> PanelItem.entries.firstOrNull { it.name == n } }?.toSet() ?: d.items,
-            size = p.getInt("size", d.size).coerceIn(80, 120),
+            size = p.getInt("size", d.size).coerceIn(PanelConfig.MIN, PanelConfig.MAX),
             opacity = p.getInt("opacity", d.opacity).coerceIn(40, 100),
         )
     }
 
     fun config(c: Context, pkg: String): StateFlow<PanelConfig> = flow(c, pkg)
+
+    /** Changes the look without storing it, while a finger is still resizing. */
+    fun show(c: Context, pkg: String, config: PanelConfig) {
+        flow(c, pkg).value = config
+    }
 
     fun save(c: Context, pkg: String, config: PanelConfig) {
         flow(c, pkg).value = config

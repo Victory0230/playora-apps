@@ -6,6 +6,17 @@ import al.overboost.x.PanelConfig
 import al.overboost.x.PanelItem
 import al.overboost.x.PanelState
 import al.overboost.x.UiState
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,25 +26,31 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,57 +92,103 @@ private fun Pill(config: PanelConfig, s: PanelState, modifier: Modifier = Modifi
 @Composable
 fun ScaledPill(config: PanelConfig, s: PanelState) = Scaled(config) { Pill(config, s, Modifier.alpha(config.opacity / 100f)) }
 
+/** Closed it is the small pill, open it is the panel. The logo switches between the two. */
 @Composable
 fun PanelOverlay(state: StateFlow<PanelState>, settings: StateFlow<PanelConfig>, act: PanelActions) {
     val s by state.collectAsState()
     val config by settings.collectAsState()
     Scaled(config) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill(
-                config, s,
-                // An open panel is fully solid, so its buttons are always readable.
-                Modifier.alpha(if (s.open) 1f else config.opacity / 100f).clip(CircleShape)
-                    .press(if (s.open) "Close panel" else "Open panel", act::toggle),
-            )
-            if (s.open) Column(
-                Modifier.width(330.dp).clip(Cut).background(Color(0xF0090E20)).border(1.dp, Color(0x4DAAC3FF), Cut).padding(14.dp),
-                Arrangement.spacedBy(10.dp),
-            ) {
-                Row {
-                    Number("Free RAM", DeviceStats.gbText(s.ramFree))
-                    Number("CPU", s.cpu?.let { "$it%" } ?: "Hidden")
-                    Number("Session", if (s.minutes < 60) "${s.minutes} min" else "${s.minutes / 60}h ${s.minutes % 60}m")
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tool("Quiet", Icon.BELL, s.quiet, act::quiet)
-                    Tool("Edges", Icon.EDGES, s.edges, act::edges)
-                    Tool("Dim", Icon.SUN, s.dim, act::dim)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GhostButton("Game Turbo", Modifier.weight(1f), act::gameTurbo)
-                    BeamButton("End session", Modifier.weight(1f), act::end)
-                }
-            }
+        AnimatedContent(
+            s.open,
+            transitionSpec = {
+                val corner = TransformOrigin(0f, 0f)
+                (fadeIn(tween(180)) + scaleIn(tween(220), 0.9f, corner)) togetherWith
+                    (fadeOut(tween(110)) + scaleOut(tween(110), 0.9f, corner)) using SizeTransform(clip = false) { _, _ -> snap() }
+            },
+            label = "panel",
+        ) { open ->
+            if (open) OpenPanel(s, config, act)
+            else Pill(config, s, Modifier.alpha(config.opacity / 100f).clip(CircleShape).press("Open panel", act::toggle))
         }
     }
 }
 
+private val PanelShape = RoundedCornerShape(24.dp)
+private val NeonRim = Brush.linearGradient(listOf(Color(0xFF4DB2FF), Color(0xFF4F6BFF), Color(0xFFB07CFF)))
+
 @Composable
-private fun RowScope.Number(name: String, value: String) = Column(Modifier.weight(1f)) {
-    Txt(name, 13, color = Color(0xFFB4C0DD))
-    Txt(value, 20, weight = 600, narrow = true, maxLines = 1)
+private fun OpenPanel(s: PanelState, config: PanelConfig, act: PanelActions) {
+    // Opacity thins the glass, never the text, and stops where a bright game would make it hard to read.
+    val glass = (config.opacity / 100f * 0.9f).coerceAtLeast(0.6f)
+    Column(
+        Modifier.width(312.dp).clip(PanelShape)
+            .background(Brush.linearGradient(listOf(Color(0xFF0E1A38), Color(0xFF0A0F22), Color(0xFF1A1238))), alpha = glass)
+            .border(4.dp, Color(0x2E7F7BFF), PanelShape).border(1.5.dp, NeonRim, PanelShape)
+            .drawBehind {
+                // Grip in the corner that resizes the panel.
+                val e = 9.dp.toPx()
+                for (i in 1..2) {
+                    val d = i * 5.dp.toPx()
+                    drawLine(
+                        Color(0xFFB794FF), Offset(size.width - e - d, size.height - e), Offset(size.width - e, size.height - e - d),
+                        1.6.dp.toPx(), StrokeCap.Round,
+                    )
+                }
+            }
+            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 16.dp),
+        Arrangement.spacedBy(9.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).press("Make small", act::toggle),
+            Arrangement.spacedBy(9.dp), Alignment.CenterVertically,
+        ) {
+            Badge(36.dp)
+            Txt("OverBoost X", 19, Modifier.weight(1f), weight = 700, narrow = true, maxLines = 1)
+            Txt(clock(s.startedAt), 17, color = Ink.Cyan, weight = 600, maxLines = 1)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (s.gameIcon != null) Image(s.gameIcon, null, Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)))
+            Txt(s.gameLabel, 16, Modifier.weight(1f), weight = 600, maxLines = 1)
+        }
+        Row(Modifier.fillMaxWidth().topLine().padding(top = 8.dp)) {
+            val t = s.tempTenths
+            Number("Screen", "${s.hz} Hz")
+            Number("Temp", t?.let(DeviceStats::tempText) ?: "–", if (t != null && t >= 430) Color(0xFFFF8A8A) else if (t != null && t >= 400) Ink.Amber else Ink.Ice)
+            Number("Free RAM", DeviceStats.gbText(s.ramFree))
+            Number(if (s.cpuIsClock) "CPU clock" else "CPU", s.cpu?.let { "$it%" } ?: "Hidden")
+        }
+        Txt("Android hides the game’s own FPS from other apps.", 12, color = Ink.Dim, maxLines = 1, narrow = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Action("OPEN OVERBOOST X", true, act::openApp)
+            Action("CLOSE FLOATING PANEL", false, act::close)
+        }
+    }
+}
+
+/** Counts up every second, and only while the panel is open. */
+@Composable
+private fun clock(from: Long): String {
+    val now by produceState(SystemClock.elapsedRealtime(), from) {
+        while (true) {
+            value = SystemClock.elapsedRealtime()
+            delay(1000 - (value - from) % 1000)
+        }
+    }
+    val sec = ((now - from) / 1000).coerceAtLeast(0)
+    return if (sec < 3600) "%d:%02d".format(Locale.US, sec / 60, sec % 60)
+    else "%d:%02d:%02d".format(Locale.US, sec / 3600, sec / 60 % 60, sec % 60)
 }
 
 @Composable
-private fun RowScope.Tool(name: String, icon: String, on: Boolean, tap: () -> Unit) {
-    val ink = if (on) Color.White else Ink.Soft
-    Column(
-        Modifier.weight(1f).heightIn(min = 68.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Ink.Fill else Color(0x1A96B4FF))
-            .border(1.dp, if (on) Color(0xFF8DB4FF) else Color(0x40AAC3FF), RoundedCornerShape(16.dp))
-            .toggleable(on, role = Role.Switch) { tap() }.padding(vertical = 8.dp),
-        Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
-    ) {
-        Ico(icon, color = ink)
-        Txt(name, 14, color = ink, weight = 600)
-    }
+private fun RowScope.Number(name: String, value: String, color: Color = Ink.Ice) = Column(Modifier.weight(1f)) {
+    Txt(name, 12, color = Color(0xFFB4C0DD), narrow = true, maxLines = 1)
+    Txt(value, 19, color = color, weight = 600, narrow = true, maxLines = 1)
 }
+
+@Composable
+private fun RowScope.Action(text: String, main: Boolean, tap: () -> Unit) = Box(
+    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp))
+        .then(if (main) Modifier.background(Ink.Beam) else Modifier.background(Color(0x1F96B4FF)).border(1.dp, Color(0x808F9BFF), RoundedCornerShape(14.dp)))
+        .press(onClick = tap),
+    Alignment.Center,
+) { Txt(text, 13, color = Color.White, weight = 700, narrow = true, align = TextAlign.Center, maxLines = 1) }

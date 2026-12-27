@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Point
@@ -26,8 +27,11 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -41,18 +45,20 @@ import kotlinx.coroutines.flow.update
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** What the floating panel shows. */
+/** What the floating panel shows. Everything in it is measured on this phone. */
 data class PanelState(
     val open: Boolean = false,
+    val gameLabel: String = "",
+    val gameIcon: ImageBitmap? = null,
+    /** When the session began, on the clock of SystemClock.elapsedRealtime. */
+    val startedAt: Long = 0,
     val hz: Int = 0,
     val tempTenths: Int? = null,
     val ramFree: Long = 0,
     val battery: Int? = null,
     val cpu: Int? = null,
-    val minutes: Int = 0,
-    val quiet: Boolean = false,
-    val edges: Boolean = false,
-    val dim: Boolean = false,
+    /** Android hides real usage on most phones; then this is clock speed, and the label says so. */
+    val cpuIsClock: Boolean = false,
 )
 
 /** Runs while the user plays: applies the profile, shows the panel, and undoes everything at the end. */
@@ -63,6 +69,11 @@ class SessionService : Service() {
     companion object {
         private const val END = "end"
         private const val PANEL = "panel"
+        private const val SHOW = "show"
+        private const val SHOWING = "Floating panel is showing"
+        private const val CLOSED = "Floating panel is closed. Show it again from the notification."
+        private const val MIN_SIZE = PanelConfig.MIN
+        private const val MAX_SIZE = PanelConfig.MAX
         private const val EXTRA_PKG = "pkg"
         private const val EXTRA_LABEL = "label"
         private const val CHANNEL = "session"
@@ -94,7 +105,12 @@ class SessionService : Service() {
     private val cpu = CpuReader()
     private var settings = GameSettings()
     private lateinit var look: StateFlow<PanelConfig>
-    private var startedAt = 0L
+    private var lookPkg = ""
+    private var carrier: View? = null
+
+    /** Where the pill was before the panel opened, unless the open panel has been dragged since. */
+    private var closedAt: Point? = null
+    private var wasSideways: Boolean? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -102,7 +118,10 @@ class SessionService : Service() {
             handler.postDelayed(this, 2000)
         }
     }
-    private val keepInside = Runnable { moveTo(lp.x, lp.y) }
+    private val keepInside = Runnable {
+        if (root != null && wasSideways != sideways()) restorePlace()
+        moveTo(lp.x, lp.y)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -119,11 +138,25 @@ class SessionService : Service() {
         } else {
             startForeground(1, note)
         }
+        if (intent?.action == SHOW) {
+            val session = current.value
+            if (session == null) {
+                stopSelf()
+            } else if (root == null) {
+                dropCarrier()
+                if (attach()) current.value = session.copy(
+                    report = session.report.map { if (it.text == CLOSED) ReportLine(SHOWING, true) else it },
+                ) else carry()
+                notifyAgain()
+            }
+            return START_NOT_STICKY
+        }
         val pkg = intent?.getStringExtra(EXTRA_PKG)
         val game = pkg?.let { Game(it, intent.getStringExtra(EXTRA_LABEL) ?: it) }
-        look = PanelStore.config(this, pkg ?: UiState.NO_GAME.pkg)
+        lookPkg = pkg ?: UiState.NO_GAME.pkg
+        look = PanelStore.config(this, lookPkg)
         if (intent?.action == PANEL) {
-            begin(GameSettings())
+            begin(GameSettings(), game)
             if (showPanel(requestHz = false).first().ok) current.value = Session(null, emptyList()) else stopSelf()
             return START_NOT_STICKY
         }
@@ -131,7 +164,7 @@ class SessionService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        begin(ProfileStore(this).settings(game))
+        begin(ProfileStore(this).settings(game), game)
         val report = SystemTweaks.apply(this, settings).toMutableList()
         // The strips go first, so the panel stays on top of them.
         if (settings.edgeGuard) report += guardEdges()
@@ -141,11 +174,15 @@ class SessionService : Service() {
     }
 
     /** Ends a running session cleanly, then starts counting for the new one. */
-    private fun begin(s: GameSettings) {
+    private fun begin(s: GameSettings, game: Game?) {
         endCurrent()
         settings = s
-        startedAt = SystemClock.elapsedRealtime()
-        panel.value = PanelState()
+        val real = game?.takeIf { it.pkg != UiState.NO_GAME.pkg }
+        panel.value = PanelState(
+            gameLabel = real?.label ?: "No game selected",
+            gameIcon = real?.let { iconOf(it.pkg) },
+            startedAt = SystemClock.elapsedRealtime(),
+        )
         handler.post(tick)
     }
 
@@ -157,10 +194,8 @@ class SessionService : Service() {
 
     private fun endCurrent() {
         handler.removeCallbacksAndMessages(null)
-        root?.let { wm.removeViewImmediate(it) }
-        root = null
-        owner?.end()
-        owner = null
+        detach()
+        dropCarrier()
         clearStrips()
         SystemTweaks.restore(this)
         current.value = null
@@ -176,6 +211,9 @@ class SessionService : Service() {
         val end = PendingIntent.getService(
             this, 1, Intent(this, SessionService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE,
         )
+        val show = PendingIntent.getService(
+            this, 2, Intent(this, SessionService::class.java).setAction(SHOW), PendingIntent.FLAG_IMMUTABLE,
+        )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_bolt)
             .setContentTitle("OverBoost X session running")
@@ -183,14 +221,17 @@ class SessionService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "End session", end).build())
+            .apply { if (carrier != null) addAction(Notification.Action.Builder(null, "Show panel", show).build()) }
             .build()
     }
+
+    private fun notifyAgain() = getSystemService(NotificationManager::class.java).notify(1, notification())
 
     // ---- Floating panel
 
     private fun showPanel(requestHz: Boolean): List<ReportLine> {
         if (!Settings.canDrawOverlays(this)) return listOf(ReportLine("Floating panel not shown: not allowed yet", false))
-        val lines = mutableListOf(ReportLine("Floating panel is showing", true))
+        val lines = mutableListOf(ReportLine(SHOWING, true))
         lp = LayoutParams(
             LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, LayoutParams.TYPE_APPLICATION_OVERLAY,
             LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCH_MODAL or LayoutParams.FLAG_SPLIT_TOUCH or
@@ -199,8 +240,7 @@ class SessionService : Service() {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
-            x = px(40)
-            y = px(36)
+            title = "OverBoostPanel"
         }
         if (requestHz) {
             val hz = DeviceStats.modeFor(this, settings.frameRate)
@@ -212,6 +252,11 @@ class SessionService : Service() {
             lp.screenBrightness = settings.brightness / 100f
             lines += ReportLine("Brightness held at ${settings.brightness}%", true)
         }
+        if (!attach()) return listOf(ReportLine("Floating panel not shown: the phone refused", false))
+        return lines
+    }
+
+    private fun attach(): Boolean {
         val life = OverlayOwner()
         val layer = DragLayer(this).apply {
             setViewTreeLifecycleOwner(life)
@@ -220,67 +265,99 @@ class SessionService : Service() {
                 setContent { PanelOverlay(panel, look, actions) }
             })
         }
+        restorePlace()
         try {
             wm.addView(layer, lp)
         } catch (e: RuntimeException) { // some phones refuse overlays even when the permission says yes
-            return listOf(ReportLine("Floating panel not shown: the phone refused", false))
+            return false
         }
         life.begin()
         owner = life
         root = layer
-        return lines
+        return true
+    }
+
+    private fun detach() {
+        root?.let { wm.removeViewImmediate(it) }
+        root = null
+        owner?.end()
+        owner = null
+        closedAt = null
+        panel.update { it.copy(open = false) }
+    }
+
+    /**
+     * The display request and the brightness of the profile belong to the panel's window. After the panel is
+     * closed, an empty window of one pixel holds them until the session ends.
+     */
+    private fun carry() {
+        val p = LayoutParams().apply {
+            copyFrom(lp)
+            width = 1
+            height = 1
+            x = 0
+            y = 0
+            flags = flags or LayoutParams.FLAG_NOT_TOUCHABLE
+            title = "OverBoostRequest"
+        }
+        val v = View(this)
+        try {
+            wm.addView(v, p)
+            carrier = v
+        } catch (e: RuntimeException) {
+            carrier = null
+        }
+    }
+
+    private fun dropCarrier() {
+        carrier?.let { wm.removeViewImmediate(it) }
+        carrier = null
     }
 
     private val actions = object : PanelActions {
         override fun toggle() {
-            panel.update { it.copy(open = !it.open) }
+            val open = !panel.value.open
+            if (open) closedAt = Point(lp.x, lp.y)
+            panel.update { it.copy(open = open) }
+            // Opening near an edge pushes the panel inwards. Closing puts the pill back where it was.
+            if (!open) closedAt?.let { lp.x = it.x; lp.y = it.y }
+            handler.postDelayed(keepInside, 60)
             handler.postDelayed(keepInside, 300)
         }
 
-        override fun quiet() {
-            if (!SystemTweaks.dndAllowed(this@SessionService)) {
-                PhoneSettings.dnd(this@SessionService)
-                return
-            }
-            SystemTweaks.setQuiet(this@SessionService, !panel.value.quiet)
-            handler.postDelayed({ measure() }, 150) // show what the phone says, not what was asked
+        override fun openApp() {
+            if (panel.value.open) toggle()
+            startActivity(Intent(this@SessionService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
 
-        override fun edges() {
-            if (strips.isEmpty()) guardEdges() else clearStrips()
-            panel.update { it.copy(edges = strips.isNotEmpty()) }
+        override fun close() {
+            val session = current.value
+            if (session?.game == null) return stopSelf() // the panel was all there was
+            detach()
+            carry()
+            current.value = session.copy(
+                report = session.report.map { if (it.text == SHOWING) ReportLine(CLOSED, true) else it },
+            )
+            notifyAgain()
         }
-
-        override fun dim() {
-            val on = !panel.value.dim
-            lp.screenBrightness = when {
-                on -> 0.15f
-                settings.brightness > 0 -> settings.brightness / 100f
-                else -> LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            }
-            root?.let { wm.updateViewLayout(it, lp) }
-            panel.update { it.copy(dim = on) }
-        }
-
-        override fun gameTurbo() {
-            panel.update { it.copy(open = false) }
-            PhoneSettings.gameSettings(this@SessionService)
-        }
-
-        override fun end() = stopSelf()
     }
 
     private fun measure() {
         val s = DeviceStats.read(this, cpu)
-        val now = SystemClock.elapsedRealtime()
-        TempHistory.add(now, s.tempTenths)
+        TempHistory.add(SystemClock.elapsedRealtime(), s.tempTenths)
         panel.update {
-            it.copy(
-                hz = s.hz, tempTenths = s.tempTenths, ramFree = s.ramFree, battery = s.batteryPercent,
-                cpu = s.cpuPercent, minutes = ((now - startedAt) / 60_000).toInt(),
-                quiet = SystemTweaks.quietNow(this), edges = strips.isNotEmpty(),
+            it.copy(hz = s.hz, tempTenths = s.tempTenths, ramFree = s.ramFree, battery = s.batteryPercent, cpu = s.cpuPercent,
+                cpuIsClock = s.cpu is CpuReading.Clock,
             )
         }
+    }
+
+    private fun iconOf(pkg: String): ImageBitmap? = try {
+        packageManager.getApplicationIcon(pkg).toBitmap(120, 120).asImageBitmap()
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    } catch (e: RuntimeException) { // a broken icon must not stop the session
+        null
     }
 
     private fun px(dp: Int) = (dp * resources.displayMetrics.density).roundToInt()
@@ -299,6 +376,25 @@ class SessionService : Service() {
         wm.updateViewLayout(v, lp)
     }
 
+    private fun sideways() = screen().let { it.x > it.y }
+
+    /** The panel has one place for each way of holding the phone, and it is remembered. */
+    private fun savePlace() {
+        val k = if (sideways()) "land" else "port"
+        getSharedPreferences("panel", MODE_PRIVATE).edit().putInt("x_$k", lp.x).putInt("y_$k", lp.y).apply()
+    }
+
+    private fun restorePlace() {
+        val side = sideways()
+        wasSideways = side
+        val p = getSharedPreferences("panel", MODE_PRIVATE)
+        val k = if (side) "land" else "port"
+        // Sideways it starts in the top left corner, away from the aim in the middle and the buttons below.
+        lp.x = p.getInt("x_$k", px(40))
+        lp.y = p.getInt("y_$k", px(if (side) 8 else 36))
+        closedAt = null
+    }
+
     /** A game turns the screen without telling a service in the background, so the display itself is watched. */
     private val turned = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) = Unit
@@ -312,13 +408,20 @@ class SessionService : Service() {
         }
     }
 
-    /** Lets a drag move the whole window. Taps go through to the panel inside. */
+    /**
+     * A drag moves the whole window. A drag that starts on the grip in the lower right corner of the open panel
+     * resizes it. Taps go through to the panel inside.
+     */
     private inner class DragLayer(c: Context) : FrameLayout(c) {
         private val slop = ViewConfiguration.get(c).scaledTouchSlop
         private var downX = 0f
         private var downY = 0f
         private var startX = 0
         private var startY = 0
+        private var startW = 1
+        private var startSize = 100
+        private var largest = MAX_SIZE
+        private var resizing = false
 
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean = when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -326,6 +429,13 @@ class SessionService : Service() {
                 downY = e.rawY
                 startX = lp.x
                 startY = lp.y
+                startW = maxOf(1, width)
+                startSize = look.value.size
+                val grip = px(34) * startSize / 100
+                resizing = panel.value.open && e.x > width - grip && e.y > height - grip
+                val s = screen()
+                val room = minOf(s.x.toFloat() / maxOf(1, width), s.y.toFloat() / maxOf(1, height))
+                largest = (startSize * room).toInt().coerceIn(MIN_SIZE, MAX_SIZE)
                 false
             }
             MotionEvent.ACTION_MOVE -> abs(e.rawX - downX) > slop || abs(e.rawY - downY) > slop
@@ -334,8 +444,18 @@ class SessionService : Service() {
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (e.actionMasked == MotionEvent.ACTION_MOVE) {
-                moveTo(startX + (e.rawX - downX).toInt(), startY + (e.rawY - downY).toInt())
+            when (e.actionMasked) {
+                MotionEvent.ACTION_MOVE -> if (resizing) {
+                    val size = (startSize * (startW + e.rawX - downX) / startW).roundToInt().coerceIn(MIN_SIZE, largest)
+                    if (size != look.value.size) PanelStore.show(this@SessionService, lookPkg, look.value.copy(size = size))
+                } else {
+                    closedAt = null
+                    moveTo(startX + (e.rawX - downX).toInt(), startY + (e.rawY - downY).toInt())
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (resizing) PanelStore.save(this@SessionService, lookPkg, look.value) else savePlace()
+                    handler.postDelayed(keepInside, 60)
+                }
             }
             return true
         }
@@ -407,11 +527,8 @@ class SessionService : Service() {
 
 interface PanelActions {
     fun toggle()
-    fun quiet()
-    fun edges()
-    fun dim()
-    fun gameTurbo()
-    fun end()
+    fun openApp()
+    fun close()
 }
 
 /** Compose needs a lifecycle, and a window that belongs to a service has none of its own. */

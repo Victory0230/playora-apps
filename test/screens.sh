@@ -26,45 +26,41 @@ PY
 }
 state() { echo "$1: zen=$(adb shell settings get global zen_mode) $(adb shell dumpsys content | grep -m1 -i 'auto sync')" >> $O/test.log; }
 
-page 0; sleep 3; shot 01-home-empty
+state() { echo "$1: zen=$(adb shell settings get global zen_mode) $(adb shell dumpsys content | grep -m1 -i 'auto sync')" >> $O/test.log; }
+frame() { # left top right bottom of the panel's window
+  adb shell dumpsys window windows > /tmp/w.txt
+  F=$(python3 - "$1" <<'PY'
+import re,sys
+t=open('/tmp/w.txt').read(); i=t.find(sys.argv[1]+'}')
+m=re.search(r'\bframe=\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]',t[i:i+6000]) if i>=0 else None
+print(*(m.groups() if m else []))
+PY
+)
+  echo "$2: ${F:-no window}" >> $O/test.log; set -- $F; L=${1:-0}; T=${2:-0}; R=${3:-0}; B=${4:-0}
+}
 ( bash test/game.sh com.dts.freefireth "Free Fire" "#FF8A1F" game
-  bash test/game.sh org.example.racer "Night Racer" "#19C37D" game
-  bash test/game.sh com.example.pubgregional "PUBG Mobile Lite Test" "#E0B020" game
-  bash test/game.sh org.example.notes "Plain Notes" "#D83A6A" "" ) >> $O/test.log 2>&1
+  bash test/game.sh org.example.racer "Night Racer" "#19C37D" game ) >> $O/test.log 2>&1
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell cmd notification allow_dnd $P
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-page 0; sleep 3; shot 02-home
-page 6; shot 03-library
-adb shell input swipe 540 1900 540 600 300; sleep 2; shot 04-library-b
-page 6; tap "Add a game"; sleep 3; shot 05-add
-adb shell input tap 540 420; sleep 1; adb shell input text notes; sleep 2; shot 06-search
-adb shell input keyevent BACK; sleep 1
-tap "Add"; sleep 2; shot 07-added
-tap "Remove" 1; shot 08-remove; tap "Remove from library"; sleep 2; shot 09-removed
-page 4; shot 10-profiles
-tap "Battery saver"; shot 11-battery
-for k in 1 2 3; do adb shell input swipe 540 1700 540 500 300; sleep 1; done
-tap "Save"; sleep 1; shot 12-setups
-page 2; shot 13-gpu; adb shell input swipe 540 1700 540 700 300; sleep 2; shot 14-gpu-b
-page 5; shot 15-settings
-page 3; shot 16-performance
-page 1; shot 17-touch
-page 6; state before; tap "PLAY" 0; sleep 3; shot 18-playing
-sleep 4
-for k in 1 2 3; do adb shell input tap 2392 540; done; adb shell input tap 1500 700; sleep 1; shot 19-taps
-state during
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; shot 20-session
-adb shell input tap 540 2010; sleep 3; shot 21-ended
-state after
-page 6; tap "PLAY" 1; sleep 3; shot 23-second-game; sleep 3; state second-game
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
-adb shell input keyevent BACK; sleep 3; shot 24-home-session
-adb shell input tap 540 2000; sleep 3; shot 25-home-ended; state home-ended
-adb shell input tap 540 2000; sleep 5; shot 26-home-start; state home-start
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; adb shell input tap 540 2000; sleep 3; state home-ended-again
-adb shell pm uninstall org.example.racer >> $O/test.log 2>&1
-adb shell am start -n $P/.MainActivity --ei tab 0 >/dev/null; sleep 3
-page 6; shot 22-after-uninstall
-adb logcat -d -s AndroidRuntime:E ActivityManager:W | grep -A40 -E "FATAL|$P" | tail -80 >> $O/test.log
+page 0; sleep 2; shot 01-home
+page 6; state before; tap "PLAY" 0; sleep 7; frame OverBoostPanel pill; shot 02-pill
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open; shot 03-open
+adb shell input swipe $((L+300)) $((T+50)) $((L+900)) $((T+350)) 600; sleep 1; frame OverBoostPanel moved; shot 04-moved
+adb shell input swipe $((R-14)) $((B-14)) $((R+220)) $((B+120)) 600; sleep 1; frame OverBoostPanel bigger; shot 05-bigger
+adb shell input swipe $((R-14)) $((B-14)) $((R-900)) $((B-300)) 600; sleep 1; frame OverBoostPanel smaller; shot 06-smaller
+adb shell input swipe $((L+200)) $((T+30)) 3000 2000 600; sleep 1; frame OverBoostPanel corner
+adb shell input tap $((L+60)) $((T+50)); sleep 2; frame OverBoostPanel pill-again
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open-again; shot 07-open-corner
+adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 2; frame OverBoostPanel after-close; frame OverBoostRequest request; shot 08-closed; state still-playing
+adb shell cmd statusbar expand-notifications; sleep 3; shot 09-notification; tap "Show panel"; sleep 1
+adb shell cmd statusbar collapse; sleep 2; frame OverBoostPanel shown-again; frame OverBoostRequest request-gone; shot 10-shown
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open-last
+adb shell input tap $((L+(R-L)*26/100)) $((B-(B-T)*18/100)); sleep 5; shot 11-app
+adb shell input keyevent BACK; sleep 3; adb shell input tap 540 2000; sleep 3; shot 12-ended; state ended
+page 5; tap "Show panel now"; sleep 2; frame OverBoostPanel alone; adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel alone-open; shot 13-portrait
+adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 2; frame OverBoostPanel alone-closed
+echo "services: $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord')" >> $O/test.log
+i=1; for t in touch gpu performance profiles; do page $i; shot 2$i-$t; i=$((i+1)); done
+adb logcat -d -s AndroidRuntime:E | grep -A30 FATAL | tail -80 >> $O/test.log
 exit 0
