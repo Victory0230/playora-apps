@@ -1,0 +1,77 @@
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2468 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 4930 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 3148 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1934 ms
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2310 ms
+tap Add a game: 877 405
+tap Add: 937 594
+tap Remove: 906 1267
+tap Remove from library: 540 1314
+tap Battery saver: 365 1391
+tap Save: 929 2044
+before: zen=0 Auto sync: u0=true 
+tap PLAY: 882 646
+during: zen=0 Auto sync: u0=false 
+after: zen=0 Auto sync: u0=false 
+Success
+12-27 07:11:55.813   521  3862 E ActivityManager:   23% 3469/al.overboost.x: 3.6% user + 20% kernel / faults: 4848 minor 2 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   21% 387/android.hardware.graphics.composer3-service.ranchu: 0.6% user + 21% kernel
+12-27 07:11:55.813   521  3862 E ActivityManager:   15% 521/system_server: 11% user + 3.9% kernel / faults: 11894 minor 150 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   14% 401/surfaceflinger: 1.2% user + 13% kernel / faults: 22 minor 4 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   5.7% 2973/com.google.android.apps.wallpaper: 5.6% user + 0% kernel / faults: 9 minor
+12-27 07:11:55.813   521  3862 E ActivityManager:   5.5% 1549/zygote64: 4.9% user + 0.6% kernel / faults: 2282 minor 6 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   5.2% 1415/com.google.android.gms.persistent: 3.6% user + 1.6% kernel / faults: 13977 minor 19 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   3.8% 1467/com.google.android.gms: 2% user + 1.8% kernel / faults: 6370 minor 33 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   3.6% 1561/com.google.android.apps.wellbeing: 2.3% user + 1.2% kernel / faults: 6296 minor 361 major
+12-27 07:11:55.813   521  3862 E ActivityManager:   2.8% 1701/com.google.android.googlequicksearchbox:search: 1.6% user + 1.2% kernel / faults: 4685 minor 214 major
+12-27 07:11:55.813   521  3862 E ActivityManager: 98% TOTAL: 35% user + 58% kernel + 0.6% iowait + 2.1% irq + 1% softirq
+12-27 07:11:55.813   521  3862 E ActivityManager: CPU usage from 67674ms to 67674ms ago (1970-01-01 00:00:00.000 to 1970-01-01 00:00:00.000) with 0% awake:
+12-27 07:11:55.813   521  3862 E ActivityManager: 0% TOTAL: 0% user + 0% kernel
+12-27 07:11:56.856   521   550 W ActivityManager: Slow operation: 239ms so far, now at startProcess: done updating battery stats
+12-27 07:11:56.857   521   550 W ActivityManager: Slow operation: 240ms so far, now at startProcess: building log message
+12-27 07:11:56.857   521   550 W ActivityManager: Slow operation: 240ms so far, now at startProcess: starting to update pids map
+12-27 07:11:56.859   521   550 W ActivityManager: Slow operation: 242ms so far, now at startProcess: done updating pids map
+12-27 07:11:59.027   521   573 E ActivityManager: Unable to freeze binder for 4217: -11
+12-27 07:12:00.316   521  1819 W ActivityManager: ProcessRecord{15c6694 1415:com.google.android.gms.persistent/u0a131} is attached to a previous process
+12-27 07:12:00.316   521  1819 W ActivityManager: Existing proc ProcessRecord{15c6694 1415:com.google.android.gms.persistent/u0a131} was killed 3465ms ago when adding ProcessRecord{922c182 0:com.google.android.gms.persistent/u0a131}
+12-27 07:12:00.489   521  2504 W ActivityManager: ProcessRecord{15c6694 1415:com.google.android.gms.persistent/u0a131} is attached to a previous process 1415
+12-27 07:12:01.057   521  2443 W ActivityManager: Exception when unbinding service com.google.android.gms/.chimera.PersistentApiService
+12-27 07:12:01.057   521  2443 W ActivityManager: android.os.DeadObjectException
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.app.IApplicationThread$Stub$Proxy.scheduleUnbindService(IApplicationThread.java:1419)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at com.android.server.am.ActiveServices.removeConnectionLocked(ActiveServices.java:5896)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at com.android.server.am.ActiveServices.unbindServiceLocked(ActiveServices.java:3970)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at com.android.server.am.ActivityManagerService.unbindService(ActivityManagerService.java:13426)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:2907)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at com.android.server.am.ActivityManagerService.onTransact(ActivityManagerService.java:2720)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.os.Binder.execTransactInternal(Binder.java:1339)
+12-27 07:12:01.057   521  2443 W ActivityManager: 	at android.os.Binder.execTransact(Binder.java:1275)
+12-27 07:12:01.151   521  1888 W ActivityManager: ProcessRecord{15c6694 1415:com.google.android.gms.persistent/u0a131} is attached to a previous process 1415
+12-27 07:12:01.478   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.proximity.phonehub.PhoneHubService in 23494ms for start-requested
+12-27 07:12:01.479   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 37134ms for start-requested
+12-27 07:12:01.481   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 1000ms for connection
+12-27 07:12:01.481   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.PendingIntentCallbackService in 47132ms for start-requested
+12-27 07:12:01.482   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.tron.CollectionService in 57132ms for start-requested
+12-27 07:12:01.482   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 67132ms for start-requested
+12-27 07:12:01.482   521  2505 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 77132ms for start-requested
