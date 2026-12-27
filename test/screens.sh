@@ -46,6 +46,10 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 page 0; sleep 2; shot 01-home
 page 6; state before; tap "PLAY" 0; sleep 7; frame OverBoostPanel pill; shot 02-pill
 adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open; shot 03-open
+adb shell input tap $((L+(R-L)*26/100)) $((B-(B-T)*18/100)); sleep 6; shot 30-opened-app
+echo "front: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')" >> $O/test.log; frame OverBoostPanel in-app
+adb shell am start -n com.dts.freefireth/t.G >/dev/null; sleep 5; frame OverBoostPanel back-in-game
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open2
 adb shell input swipe $((L+300)) $((T+50)) $((L+700)) $((T+110)) 600; sleep 3; frame OverBoostPanel moved; shot 04-moved
 adb shell input swipe $((R-14)) $((B-14)) $((R+330)) $((B+120)) 600; sleep 3; frame OverBoostPanel bigger; shot 05-bigger
 adb shell input swipe $((R-14)) $((B-14)) $((R-900)) $((B-300)) 600; sleep 3; frame OverBoostPanel smaller; shot 06-smaller
@@ -57,7 +61,7 @@ adb shell cmd statusbar expand-notifications; sleep 3; shot 09-notification; tap
 adb shell cmd statusbar collapse; sleep 4; frame OverBoostPanel shown-again; frame OverBoostRequest request-gone; shot 10-shown
 adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open-last
 adb shell input tap $((L+(R-L)*26/100)) $((B-(B-T)*18/100)); sleep 5; shot 11-app
-adb shell input keyevent BACK; sleep 5; adb shell input tap 540 2000; sleep 3; shot 12-ended; state ended
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; adb shell input keyevent BACK; sleep 5; adb shell input tap 540 2000; sleep 3; shot 12-ended; state ended
 page 5; tap "Show panel now"; sleep 4; frame OverBoostPanel alone; adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel alone-open; shot 13-portrait
 adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 4; frame OverBoostPanel alone-closed
 echo "services: $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord')" >> $O/test.log

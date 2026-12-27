@@ -166,7 +166,7 @@ data class PanelConfig(
         .put("size", size).put("opacity", opacity).toString()
 
     companion object {
-        const val MIN = 70
+        const val MIN = 80
         const val MAX = 140
 
         fun fromJson(text: String?): PanelConfig {
