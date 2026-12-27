@@ -55,6 +55,12 @@ state during
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; shot 20-session
 adb shell input tap 540 2010; sleep 3; shot 21-ended
 state after
+page 6; tap "PLAY" 1; sleep 3; shot 23-second-game; sleep 3; state second-game
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
+adb shell input keyevent BACK; sleep 3; shot 24-home-session
+adb shell input tap 540 2000; sleep 3; shot 25-home-ended; state home-ended
+adb shell input tap 540 2000; sleep 5; shot 26-home-start; state home-start
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; adb shell input tap 540 2000; sleep 3; state home-ended-again
 adb shell pm uninstall org.example.racer >> $O/test.log 2>&1
 adb shell am start -n $P/.MainActivity --ei tab 0 >/dev/null; sleep 3
 page 6; shot 22-after-uninstall
