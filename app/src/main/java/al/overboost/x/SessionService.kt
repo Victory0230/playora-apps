@@ -59,6 +59,8 @@ data class PanelState(
     val cpu: Int? = null,
     /** Android hides real usage on most phones; then this is clock speed, and the label says so. */
     val cpuIsClock: Boolean = false,
+    /** The largest size, in percent, at which the open panel fits this screen. */
+    val fit: Int = PanelConfig.MAX,
 )
 
 /** Runs while the user plays: applies the profile, shows the panel, and undoes everything at the end. */
@@ -72,6 +74,8 @@ class SessionService : Service() {
         private const val SHOW = "show"
         private const val SHOWING = "Floating panel is showing"
         private const val CLOSED = "Floating panel is closed. Show it again from the notification."
+        const val PANEL_WIDTH = 312
+        private const val PANEL_HEIGHT = 250
         private const val MIN_SIZE = PanelConfig.MIN
         private const val MAX_SIZE = PanelConfig.MAX
         private const val EXTRA_PKG = "pkg"
@@ -372,7 +376,9 @@ class SessionService : Service() {
         val v = root ?: return
         val size = screen()
         lp.x = x.coerceIn(0, maxOf(0, size.x - v.width))
-        lp.y = y.coerceIn(0, maxOf(0, size.y - v.height))
+        // The open panel stays above the strip where a swipe leaves the game, so its grip can be used.
+        val floor = if (panel.value.open) px(40) else 0
+        lp.y = y.coerceIn(0, maxOf(0, size.y - v.height - floor))
         wm.updateViewLayout(v, lp)
     }
 
@@ -393,6 +399,9 @@ class SessionService : Service() {
         lp.x = p.getInt("x_$k", px(40))
         lp.y = p.getInt("y_$k", px(if (side) 8 else 36))
         closedAt = null
+        val s = screen()
+        val fit = minOf(s.x / px(PANEL_WIDTH + 12).toFloat(), s.y / px(PANEL_HEIGHT + 44).toFloat())
+        panel.update { it.copy(fit = (fit * 100).toInt().coerceIn(50, MAX_SIZE)) }
     }
 
     /** A game turns the screen without telling a service in the background, so the display itself is watched. */
@@ -423,6 +432,14 @@ class SessionService : Service() {
         private var largest = MAX_SIZE
         private var resizing = false
 
+        /** Android first offers a floating window 320dp and stops there, which would cut a larger panel. */
+        override fun onMeasure(w: Int, h: Int) {
+            val s = screen()
+            super.onMeasure(
+                MeasureSpec.makeMeasureSpec(s.x, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(s.y, MeasureSpec.AT_MOST),
+            )
+        }
+
         override fun onInterceptTouchEvent(e: MotionEvent): Boolean = when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.rawX
@@ -430,12 +447,10 @@ class SessionService : Service() {
                 startX = lp.x
                 startY = lp.y
                 startW = maxOf(1, width)
-                startSize = look.value.size
+                startSize = minOf(look.value.size, panel.value.fit)
                 val grip = px(34) * startSize / 100
                 resizing = panel.value.open && e.x > width - grip && e.y > height - grip
-                val s = screen()
-                val room = minOf(s.x.toFloat() / maxOf(1, width), s.y.toFloat() / maxOf(1, height))
-                largest = (startSize * room).toInt().coerceIn(MIN_SIZE, MAX_SIZE)
+                largest = maxOf(MIN_SIZE, panel.value.fit)
                 false
             }
             MotionEvent.ACTION_MOVE -> abs(e.rawX - downX) > slop || abs(e.rawY - downY) > slop

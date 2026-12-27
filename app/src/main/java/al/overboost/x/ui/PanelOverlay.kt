@@ -5,6 +5,7 @@ import al.overboost.x.PanelActions
 import al.overboost.x.PanelConfig
 import al.overboost.x.PanelItem
 import al.overboost.x.PanelState
+import al.overboost.x.SessionService
 import al.overboost.x.UiState
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
@@ -97,7 +98,7 @@ fun ScaledPill(config: PanelConfig, s: PanelState) = Scaled(config) { Pill(confi
 fun PanelOverlay(state: StateFlow<PanelState>, settings: StateFlow<PanelConfig>, act: PanelActions) {
     val s by state.collectAsState()
     val config by settings.collectAsState()
-    Scaled(config) {
+    Scaled(config.copy(size = minOf(config.size, s.fit))) {
         AnimatedContent(
             s.open,
             transitionSpec = {
@@ -119,9 +120,9 @@ private val NeonRim = Brush.linearGradient(listOf(Color(0xFF4DB2FF), Color(0xFF4
 @Composable
 private fun OpenPanel(s: PanelState, config: PanelConfig, act: PanelActions) {
     // Opacity thins the glass, never the text, and stops where a bright game would make it hard to read.
-    val glass = (config.opacity / 100f * 0.9f).coerceAtLeast(0.6f)
+    val glass = (config.opacity / 100f * 0.96f).coerceAtLeast(0.66f)
     Column(
-        Modifier.width(312.dp).clip(PanelShape)
+        Modifier.width(SessionService.PANEL_WIDTH.dp).clip(PanelShape)
             .background(Brush.linearGradient(listOf(Color(0xFF0E1A38), Color(0xFF0A0F22), Color(0xFF1A1238))), alpha = glass)
             .border(4.dp, Color(0x2E7F7BFF), PanelShape).border(1.5.dp, NeonRim, PanelShape)
             .drawBehind {

@@ -45,21 +45,21 @@ adb shell cmd notification allow_dnd $P
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 page 0; sleep 2; shot 01-home
 page 6; state before; tap "PLAY" 0; sleep 7; frame OverBoostPanel pill; shot 02-pill
-adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open; shot 03-open
-adb shell input swipe $((L+300)) $((T+50)) $((L+900)) $((T+350)) 600; sleep 1; frame OverBoostPanel moved; shot 04-moved
-adb shell input swipe $((R-14)) $((B-14)) $((R+220)) $((B+120)) 600; sleep 1; frame OverBoostPanel bigger; shot 05-bigger
-adb shell input swipe $((R-14)) $((B-14)) $((R-900)) $((B-300)) 600; sleep 1; frame OverBoostPanel smaller; shot 06-smaller
-adb shell input swipe $((L+200)) $((T+30)) 3000 2000 600; sleep 1; frame OverBoostPanel corner
-adb shell input tap $((L+60)) $((T+50)); sleep 2; frame OverBoostPanel pill-again
-adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open-again; shot 07-open-corner
-adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 2; frame OverBoostPanel after-close; frame OverBoostRequest request; shot 08-closed; state still-playing
-adb shell cmd statusbar expand-notifications; sleep 3; shot 09-notification; tap "Show panel"; sleep 1
-adb shell cmd statusbar collapse; sleep 2; frame OverBoostPanel shown-again; frame OverBoostRequest request-gone; shot 10-shown
-adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel open-last
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open; shot 03-open
+adb shell input swipe $((L+300)) $((T+50)) $((L+700)) $((T+110)) 600; sleep 3; frame OverBoostPanel moved; shot 04-moved
+adb shell input swipe $((R-14)) $((B-14)) $((R+330)) $((B+120)) 600; sleep 3; frame OverBoostPanel bigger; shot 05-bigger
+adb shell input swipe $((R-14)) $((B-14)) $((R-900)) $((B-300)) 600; sleep 3; frame OverBoostPanel smaller; shot 06-smaller
+adb shell input swipe $((L+200)) $((T+30)) 2380 1060 600; sleep 3; frame OverBoostPanel corner
+adb shell input tap $((L+60)) $((T+50)); sleep 4; frame OverBoostPanel pill-again
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open-again; shot 07-open-corner
+adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 4; frame OverBoostPanel after-close; frame OverBoostRequest request; shot 08-closed; state still-playing
+adb shell cmd statusbar expand-notifications; sleep 3; shot 09-notification; tap "Show panel"; sleep 2
+adb shell cmd statusbar collapse; sleep 4; frame OverBoostPanel shown-again; frame OverBoostRequest request-gone; shot 10-shown
+adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel open-last
 adb shell input tap $((L+(R-L)*26/100)) $((B-(B-T)*18/100)); sleep 5; shot 11-app
-adb shell input keyevent BACK; sleep 3; adb shell input tap 540 2000; sleep 3; shot 12-ended; state ended
-page 5; tap "Show panel now"; sleep 2; frame OverBoostPanel alone; adb shell input tap $((L+60)) $(((T+B)/2)); sleep 2; frame OverBoostPanel alone-open; shot 13-portrait
-adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 2; frame OverBoostPanel alone-closed
+adb shell input keyevent BACK; sleep 5; adb shell input tap 540 2000; sleep 3; shot 12-ended; state ended
+page 5; tap "Show panel now"; sleep 4; frame OverBoostPanel alone; adb shell input tap $((L+60)) $(((T+B)/2)); sleep 4; frame OverBoostPanel alone-open; shot 13-portrait
+adb shell input tap $((L+(R-L)*74/100)) $((B-(B-T)*18/100)); sleep 4; frame OverBoostPanel alone-closed
 echo "services: $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord')" >> $O/test.log
 i=1; for t in touch gpu performance profiles; do page $i; shot 2$i-$t; i=$((i+1)); done
 adb logcat -d -s AndroidRuntime:E | grep -A30 FATAL | tail -80 >> $O/test.log
