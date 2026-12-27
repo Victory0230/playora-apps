@@ -1,0 +1,34 @@
+PASS a1_numbersMatchTheSystem 
+PASS a2_heatWarningFollowsAndroid 
+PASS b1_everyModeIsSaved 
+PASS b2_everyProfileSwitchAndSlider 
+PASS b3_savedSetups 
+PASS c1_edgeProtection 
+PASS c2_displayRates 
+PASS d1_panelLook 
+PASS d2_everyShortcutLeavesTheApp 
+PASS d3_checkThisPhone 
+PASS e1_sessionChangesAndRestores 
+PASS e2_brightnessAndRateWorkWithoutThePanel 
+PASS e3_withoutPermissionNothingIsClaimed 
+PASS e4_permissionTakenDuringASession 
+PASS e5_settingsComeBackAfterTheAppWasKilled 
+PASS f1_libraryFindsAddsRemovesAndLaunches 
+PASS f2_separateProfiles 
+FAIL g1_analyzerControls java.lang.AssertionError: Did not happen: scale 100. On screen: [100, 200, General, -, 101, +, Red Dot, -, 101, +, 2X Scope, -, 101, +, 4X Scope, -, 101, +, Sniper Scope, -, 101, +, Simulator speed, 100%, Training preference. Garena does not publish how far a drag turns the view. Set this once so the range turns as fast as your game., Try the speed, Home, Touch, Display, Performance, Profiles, Settings, 2:27]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+PASS g2_typingKeepsEveryLetter 
+PASS h1_inventory 
+t as your game., Try the speed, Home, Touch, Display, Performance, Profiles, Settings, 2:27]
+	at org.junit.Assert.fail(Assert.java:89)
+	at al.overboost.x.ControlsTest.until(ControlsTest.kt:63)
+	at al.overboost.x.ControlsTest.until$default(ControlsTest.kt:56)
+	at al.overboost.x.ControlsTest.g1_analyzerControls(ControlsTest.kt:415)
+
+FAILURES!!!
+Tests run: 20,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
+
